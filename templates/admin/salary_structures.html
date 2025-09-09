@@ -1,0 +1,831 @@
+{% extends "base.html" %}
+
+{% block title %}Salary Structures Management - BMSIT Banking System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .salary-card {
+        border: 1px solid #dee2e6;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+        background: white;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .salary-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+    }
+    
+    .salary-summary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+    }
+    
+    .component-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .component-row:last-child {
+        border-bottom: none;
+        font-weight: bold;
+        background: #f8f9fa;
+        padding: 12px 8px;
+        margin: 8px -8px 0 -8px;
+        border-radius: 6px;
+    }
+    
+    .active-badge {
+        background: #28a745;
+        color: white;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.85em;
+        font-weight: 500;
+    }
+    
+    .inactive-badge {
+        background: #6c757d;
+        color: white;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.85em;
+        font-weight: 500;
+    }
+    
+    .form-section {
+        background: #f8f9fa;
+        padding: 25px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        border: 1px solid #e9ecef;
+    }
+    
+    .calculation-preview {
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 20px;
+        margin-top: 20px;
+    }
+    
+    .stats-card {
+        transition: transform 0.2s;
+    }
+    
+    .stats-card:hover {
+        transform: translateY(-2px);
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #6c757d;
+    }
+    
+    .empty-state i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="fas fa-money-check-alt me-2"></i>Salary Structures Management
+                    </h1>
+                    <p class="text-muted mb-0">Configure salary structures by department and designation</p>
+                </div>
+                <div>
+                    <button class="btn btn-success me-2" onclick="showAddStructureModal()">
+                        <i class="fas fa-plus me-1"></i>Configure Salary
+                    </button>
+                    <button class="btn btn-info" onclick="loadTemplate()">
+                        <i class="fas fa-download me-1"></i>Load Template
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white stats-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="mb-1" id="totalStructures">0</h3>
+                            <p class="mb-0">Total Structures</p>
+                        </div>
+                        <i class="fas fa-list fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white stats-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="mb-1" id="activeStructures">0</h3>
+                            <p class="mb-0">Active Structures</p>
+                        </div>
+                        <i class="fas fa-check-circle fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white stats-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="mb-1" id="avgSalary">₹0</h3>
+                            <p class="mb-0">Average Salary</p>
+                        </div>
+                        <i class="fas fa-chart-line fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white stats-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="mb-1" id="totalPayroll">₹0</h3>
+                            <p class="mb-0">Total Payroll</p>
+                        </div>
+                        <i class="fas fa-money-bill-wave fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Filter by Department</label>
+                    <select id="departmentFilter" class="form-select" onchange="filterStructures()">
+                        <option value="">All Departments</option>
+                        <option value="Computer Science and Engineering">Computer Science and Engineering</option>
+                        <option value="Electronics and Communication Engineering">Electronics and Communication Engineering</option>
+                        <option value="Mechanical Engineering">Mechanical Engineering</option>
+                        <option value="Civil Engineering">Civil Engineering</option>
+                        <option value="Information Science and Engineering">Information Science and Engineering</option>
+                        <option value="Electrical and Electronics Engineering">Electrical and Electronics Engineering</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Filter by Designation</label>
+                    <select id="designationFilter" class="form-select" onchange="filterStructures()">
+                        <option value="">All Designations</option>
+                        <option value="Professor">Professor</option>
+                        <option value="Associate Professor">Associate Professor</option>
+                        <option value="Assistant Professor">Assistant Professor</option>
+                        <option value="Lecturer">Lecturer</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Status Filter</label>
+                    <select id="statusFilter" class="form-select" onchange="filterStructures()">
+                        <option value="">All Structures</option>
+                        <option value="active">Active Only</option>
+                        <option value="inactive">Inactive Only</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Actions</label>
+                    <div>
+                        <button class="btn btn-outline-secondary" onclick="resetFilters()">
+                            <i class="fas fa-redo me-1"></i>Reset Filters
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Salary Structures Display -->
+    <div class="row" id="structuresContainer">
+        <!-- Loading state -->
+        <div class="col-12">
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2">Loading salary structures...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add/Edit Structure Modal -->
+<div class="modal fade" id="structureModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalTitle">
+                    <i class="fas fa-plus-circle me-2"></i>Configure Department Salary
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="structureForm" class="needs-validation" novalidate>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="department" class="form-label">Department <span class="text-danger">*</span></label>
+                            <select id="department" class="form-select" required>
+                                <option value="">Choose department...</option>
+                                <option value="Computer Science and Engineering">Computer Science and Engineering</option>
+                                <option value="Electronics and Communication Engineering">Electronics and Communication Engineering</option>
+                                <option value="Mechanical Engineering">Mechanical Engineering</option>
+                                <option value="Civil Engineering">Civil Engineering</option>
+                                <option value="Information Science and Engineering">Information Science and Engineering</option>
+                                <option value="Electrical and Electronics Engineering">Electrical and Electronics Engineering</option>
+                            </select>
+                            <div class="invalid-feedback">Please select a department.</div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="designation" class="form-label">Designation <span class="text-danger">*</span></label>
+                            <select id="designation" class="form-select" required>
+                                <option value="">Choose designation...</option>
+                                <option value="Professor">Professor</option>
+                                <option value="Associate Professor">Associate Professor</option>
+                                <option value="Assistant Professor">Assistant Professor</option>
+                                <option value="Lecturer">Lecturer</option>
+                            </select>
+                            <div class="invalid-feedback">Please select a designation.</div>
+                        </div>
+                        
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="effectiveFrom" class="form-label">Effective From <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="effectiveFrom" required>
+                            <div class="invalid-feedback">Please select an effective date.</div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section">
+                        <h6 class="mb-3"><i class="fas fa-rupee-sign me-2"></i>Salary Components</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="basicSalary" class="form-label">Basic Salary <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" class="form-control" id="basicSalary" min="0" step="0.01" required>
+                                    <div class="invalid-feedback">Please enter basic salary.</div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="hra" class="form-label">HRA (House Rent Allowance)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" class="form-control" id="hra" min="0" step="0.01">
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="da" class="form-label">DA (Dearness Allowance)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" class="form-control" id="da" min="0" step="0.01">
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="ta" class="form-label">TA (Transport Allowance)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" class="form-control" id="ta" min="0" step="0.01">
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="specialAllowance" class="form-label">Special Allowance</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" class="form-control" id="specialAllowance" min="0" step="0.01">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section">
+                        <h6 class="mb-3"><i class="fas fa-minus-circle me-2"></i>Deductions</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="pfContribution" class="form-label">PF Contribution</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" class="form-control" id="pfContribution" min="0" step="0.01">
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="professionalTax" class="form-label">Professional Tax</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" class="form-control" id="professionalTax" min="0" step="0.01">
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="tds" class="form-label">TDS (Tax Deducted at Source)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" class="form-control" id="tds" min="0" step="0.01">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="calculation-preview">
+                        <h6><i class="fas fa-calculator me-2"></i>Salary Calculation</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="component-row">
+                                    <span>Gross Salary:</span>
+                                    <span id="previewGross" class="fw-bold text-success">₹0</span>
+                                </div>
+                                <div class="component-row">
+                                    <span>Total Deductions:</span>
+                                    <span id="previewDeductions" class="fw-bold text-danger">₹0</span>
+                                </div>
+                                <div class="component-row">
+                                    <span>Net Salary:</span>
+                                    <span id="previewNet" class="fw-bold text-primary">₹0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" id="isActive" checked>
+                        <label class="form-check-label" for="isActive">
+                            <strong>Active Structure</strong>
+                            <small class="text-muted d-block">This structure will be available for assignment to teachers</small>
+                        </label>
+                    </div>
+                    
+                    <input type="hidden" id="structureId" value="">
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>Cancel
+                </button>
+                <button type="button" class="btn btn-primary" onclick="saveStructure()">
+                    <i class="fas fa-save me-1"></i>Save Structure
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let allStructures = [];
+let currentStructures = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Check if user is authenticated
+    checkAdminAuth().then(user => {
+        if (user) {
+            loadSalaryStructures();
+            setupCalculationListeners();
+        }
+    });
+});
+
+async function loadSalaryStructures() {
+    try {
+        const token = localStorage.getItem('authToken');
+        const response = await fetch('/api/admin/salary/structures', {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            console.log('API Response:', data); // Debug log
+            allStructures = data.data?.salary_structures || [];
+            currentStructures = [...allStructures];
+            console.log('Loaded structures:', allStructures.length); // Debug log
+            displayStructures();
+            updateStats();
+        } else {
+            const error = await response.json();
+            console.error('Failed to load salary structures:', error);
+            showError('Failed to load salary structures: ' + (error.message || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error('Error loading salary structures:', error);
+        showError('Error loading salary structures. Please try again.');
+    }
+}
+
+function displayStructures() {
+    const container = document.getElementById('structuresContainer');
+    
+    if (currentStructures.length === 0) {
+        container.innerHTML = `
+            <div class="col-12">
+                <div class="empty-state">
+                    <i class="fas fa-money-check-alt"></i>
+                    <h5>No salary structures found</h5>
+                    <p class="text-muted">Create salary structures for different departments and designations.</p>
+                    <button class="btn btn-primary" onclick="showAddStructureModal()">
+                        <i class="fas fa-plus me-2"></i>Add First Structure
+                    </button>
+                </div>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = currentStructures.map(structure => `
+        <div class="col-md-6 col-lg-4">
+            <div class="salary-card">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h5 class="mb-1">${structure.designation}</h5>
+                        <p class="text-muted mb-2">${structure.department}</p>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="${structure.is_active ? 'active-badge' : 'inactive-badge'}">
+                                ${structure.is_active ? 'Active' : 'Inactive'}
+                            </span>
+                        </div>
+                        <small class="text-muted">
+                            <i class="fas fa-users me-1"></i>
+                            ${structure.assigned_teachers_count || 0} teachers assigned
+                        </small>
+                    </div>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="editStructure(${structure.id})">
+                                <i class="fas fa-edit me-2"></i>Edit
+                            </a></li>
+                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="duplicateStructure(${structure.id})">
+                                <i class="fas fa-copy me-2"></i>Duplicate
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="javascript:void(0)" onclick="deleteStructure(${structure.id})">
+                                <i class="fas fa-trash me-2"></i>Delete
+                            </a></li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="salary-summary">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <h6 class="mb-0">₹${parseFloat((structure.basic_salary || 0) + (structure.hra || 0) + (structure.da || 0) + (structure.ta || 0) + (structure.special_allowance || 0)).toLocaleString()}</h6>
+                            <small>Gross Salary</small>
+                        </div>
+                        <div class="col-4">
+                            <h6 class="mb-0">₹${parseFloat(structure.net_salary || 0).toLocaleString()}</h6>
+                            <small>Net Salary</small>
+                        </div>
+                        <div class="col-4">
+                            <h6 class="mb-0">${formatDate(structure.effective_from)}</h6>
+                            <small>Effective From</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <small class="text-muted fw-bold">Salary Breakdown:</small>
+                    <div class="component-row">
+                        <span>Basic Salary:</span>
+                        <span>₹${parseFloat(structure.basic_salary || 0).toLocaleString()}</span>
+                    </div>
+                    <div class="component-row">
+                        <span>HRA:</span>
+                        <span>₹${parseFloat(structure.hra || 0).toLocaleString()}</span>
+                    </div>
+                    <div class="component-row">
+                        <span>DA:</span>
+                        <span>₹${parseFloat(structure.da || 0).toLocaleString()}</span>
+                    </div>
+                    <div class="component-row">
+                        <span>Total Deductions:</span>
+                        <span class="text-danger">-₹${parseFloat((structure.pf_contribution || 0) + (structure.professional_tax || 0) + (structure.tds || 0)).toLocaleString()}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function updateStats() {
+    const total = allStructures.length;
+    const active = allStructures.filter(s => s.is_active).length;
+    const totalPayroll = allStructures.reduce((sum, s) => sum + parseFloat(s.net_salary || 0), 0);
+    const avgSalary = total > 0 ? totalPayroll / total : 0;
+    
+    document.getElementById('totalStructures').textContent = total;
+    document.getElementById('activeStructures').textContent = active;
+    document.getElementById('avgSalary').textContent = '₹' + Math.round(avgSalary).toLocaleString();
+    document.getElementById('totalPayroll').textContent = '₹' + Math.round(totalPayroll).toLocaleString();
+}
+
+function filterStructures() {
+    const departmentFilter = document.getElementById('departmentFilter').value;
+    const designationFilter = document.getElementById('designationFilter').value;
+    const statusFilter = document.getElementById('statusFilter').value;
+    
+    currentStructures = allStructures.filter(structure => {
+        const matchesDepartment = !departmentFilter || structure.department === departmentFilter;
+        const matchesDesignation = !designationFilter || structure.designation === designationFilter;
+        const matchesStatus = !statusFilter || 
+            (statusFilter === 'active' && structure.is_active) ||
+            (statusFilter === 'inactive' && !structure.is_active);
+        
+        return matchesDepartment && matchesDesignation && matchesStatus;
+    });
+    
+    displayStructures();
+}
+
+function resetFilters() {
+    document.getElementById('departmentFilter').value = '';
+    document.getElementById('designationFilter').value = '';
+    document.getElementById('statusFilter').value = '';
+    currentStructures = [...allStructures];
+    displayStructures();
+}
+
+function showAddStructureModal() {
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-plus-circle me-2"></i>Configure Department Salary';
+    document.getElementById('structureForm').reset();
+    document.getElementById('structureId').value = '';
+    document.getElementById('isActive').checked = true;
+    
+    // Set default effective date to today
+    document.getElementById('effectiveFrom').value = new Date().toISOString().split('T')[0];
+    
+    updateCalculationPreview();
+    
+    const modal = new bootstrap.Modal(document.getElementById('structureModal'));
+    modal.show();
+}
+
+function setupCalculationListeners() {
+    const inputs = ['basicSalary', 'hra', 'da', 'ta', 'specialAllowance', 'pfContribution', 'professionalTax', 'tds'];
+    inputs.forEach(id => {
+        document.getElementById(id).addEventListener('input', updateCalculationPreview);
+    });
+}
+
+function updateCalculationPreview() {
+    const basic = parseFloat(document.getElementById('basicSalary').value) || 0;
+    const hra = parseFloat(document.getElementById('hra').value) || 0;
+    const da = parseFloat(document.getElementById('da').value) || 0;
+    const ta = parseFloat(document.getElementById('ta').value) || 0;
+    const specialAllowance = parseFloat(document.getElementById('specialAllowance').value) || 0;
+    
+    const pf = parseFloat(document.getElementById('pfContribution').value) || 0;
+    const pt = parseFloat(document.getElementById('professionalTax').value) || 0;
+    const tds = parseFloat(document.getElementById('tds').value) || 0;
+    
+    const gross = basic + hra + da + ta + specialAllowance;
+    const totalDeductions = pf + pt + tds;
+    const net = gross - totalDeductions;
+    
+    document.getElementById('previewGross').textContent = '₹' + gross.toLocaleString();
+    document.getElementById('previewDeductions').textContent = '₹' + totalDeductions.toLocaleString();
+    document.getElementById('previewNet').textContent = '₹' + net.toLocaleString();
+}
+
+async function saveStructure() {
+    const form = document.getElementById('structureForm');
+    
+    if (!form.checkValidity()) {
+        form.classList.add('was-validated');
+        return;
+    }
+    
+    // Calculate net salary
+    const basic = parseFloat(document.getElementById('basicSalary').value) || 0;
+    const hra = parseFloat(document.getElementById('hra').value) || 0;
+    const da = parseFloat(document.getElementById('da').value) || 0;
+    const ta = parseFloat(document.getElementById('ta').value) || 0;
+    const specialAllowance = parseFloat(document.getElementById('specialAllowance').value) || 0;
+    const pfContribution = parseFloat(document.getElementById('pfContribution').value) || 0;
+    const professionalTax = parseFloat(document.getElementById('professionalTax').value) || 0;
+    const tds = parseFloat(document.getElementById('tds').value) || 0;
+    
+    const gross = basic + hra + da + ta + specialAllowance;
+    const totalDeductions = pfContribution + professionalTax + tds;
+    const netSalary = gross - totalDeductions;
+    
+    const structureData = {
+        department: document.getElementById('department').value,
+        designation: document.getElementById('designation').value,
+        effective_from: document.getElementById('effectiveFrom').value,
+        basic_salary: basic,
+        hra: hra,
+        da: da,
+        ta: ta,
+        special_allowance: specialAllowance,
+        pf_contribution: pfContribution,
+        professional_tax: professionalTax,
+        tds: tds,
+        net_salary: netSalary,
+        is_active: document.getElementById('isActive').checked
+    };
+    
+    console.log('Sending salary structure data:', structureData);
+    
+    try {
+        const token = localStorage.getItem('authToken');
+        console.log('Token exists:', !!token);
+        console.log('Token first 20 chars:', token ? token.substring(0, 20) + '...' : 'No token');
+        
+        // Decode and log the token payload to debug
+        if (token) {
+            try {
+                const tokenParts = token.split('.');
+                const payload = JSON.parse(atob(tokenParts[1]));
+                console.log('Token payload:', payload);
+                console.log('Token has user_id:', !!payload.user_id);
+                console.log('Token user_id value:', payload.user_id);
+            } catch (e) {
+                console.error('Could not decode token:', e);
+            }
+        }
+        
+        const structureId = document.getElementById('structureId').value;
+        const url = structureId ? 
+            `/api/admin/salary/structures/${structureId}` : 
+            '/api/admin/salary/structures';
+        const method = structureId ? 'PUT' : 'POST';
+        
+        console.log('Request URL:', url);
+        console.log('Request method:', method);
+        
+        const response = await fetch(url, {
+            method: method,
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(structureData)
+        });
+        
+        if (response.ok) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('structureModal'));
+            modal.hide();
+            
+            showSuccess(structureId ? 'Salary structure updated successfully!' : 'Salary structure created successfully!');
+            loadSalaryStructures(); // Reload the structures
+        } else {
+            const errorData = await response.json();
+            console.error('Server error response:', errorData);
+            // Check if error is nested in error object
+            const errorMessage = errorData.error?.message || errorData.message || errorData.error || 'Unknown error';
+            console.error('Parsed error message:', errorMessage);
+            showError('Failed to save structure: ' + errorMessage);
+        }
+    } catch (error) {
+        console.error('Error saving structure:', error);
+        showError('Error saving structure. Please try again.');
+    }
+}
+
+function editStructure(id) {
+    const structure = allStructures.find(s => s.id === id);
+    if (!structure) return;
+    
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit me-2"></i>Edit Department Salary';
+    document.getElementById('structureId').value = id;
+    
+    // Populate form fields
+    document.getElementById('department').value = structure.department || '';
+    document.getElementById('designation').value = structure.designation || '';
+    document.getElementById('effectiveFrom').value = structure.effective_from || '';
+    document.getElementById('basicSalary').value = structure.basic_salary || '';
+    document.getElementById('hra').value = structure.hra || '';
+    document.getElementById('da').value = structure.da || '';
+    document.getElementById('ta').value = structure.ta || '';
+    document.getElementById('specialAllowance').value = structure.special_allowance || '';
+    document.getElementById('pfContribution').value = structure.pf_contribution || '';
+    document.getElementById('professionalTax').value = structure.professional_tax || '';
+    document.getElementById('tds').value = structure.tds || '';
+    document.getElementById('isActive').checked = structure.is_active;
+    
+    updateCalculationPreview();
+    
+    const modal = new bootstrap.Modal(document.getElementById('structureModal'));
+    modal.show();
+}
+
+async function deleteStructure(id) {
+    if (!confirm('Are you sure you want to delete this salary structure? This action cannot be undone.')) {
+        return;
+    }
+    
+    try {
+        const token = localStorage.getItem('authToken');
+        const response = await fetch(`/api/admin/salary/structures/${id}`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            showSuccess('Salary structure deleted successfully!');
+            loadSalaryStructures(); // Reload the structures
+        } else {
+            const error = await response.json();
+            showError('Failed to delete structure: ' + (error.message || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error('Error deleting structure:', error);
+        showError('Error deleting structure. Please try again.');
+    }
+}
+
+function duplicateStructure(id) {
+    const structure = allStructures.find(s => s.id === id);
+    if (!structure) return;
+    
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-copy me-2"></i>Copy Department Salary';
+    document.getElementById('structureId').value = '';
+    
+    // Populate form fields (excluding id)
+    document.getElementById('department').value = structure.department || '';
+    document.getElementById('designation').value = structure.designation || '';
+    document.getElementById('effectiveFrom').value = new Date().toISOString().split('T')[0];
+    document.getElementById('basicSalary').value = structure.basic_salary || '';
+    document.getElementById('hra').value = structure.hra || '';
+    document.getElementById('da').value = structure.da || '';
+    document.getElementById('ta').value = structure.ta || '';
+    document.getElementById('specialAllowance').value = structure.special_allowance || '';
+    document.getElementById('pfContribution').value = structure.pf_contribution || '';
+    document.getElementById('professionalTax').value = structure.professional_tax || '';
+    document.getElementById('tds').value = structure.tds || '';
+    document.getElementById('isActive').checked = structure.is_active;
+    
+    updateCalculationPreview();
+    
+    const modal = new bootstrap.Modal(document.getElementById('structureModal'));
+    modal.show();
+}
+
+function loadTemplate() {
+    // This would load predefined salary structure templates
+    alert('Template functionality will be implemented in a future update.');
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-IN', { 
+        year: 'numeric', 
+        month: 'short',
+        day: 'numeric'
+    });
+}
+
+function showSuccess(message) {
+    // You can implement a toast notification here
+    alert(message);
+}
+
+function showError(message) {
+    // You can implement a toast notification here
+    alert(message);
+}
+</script>
+{% endblock %}

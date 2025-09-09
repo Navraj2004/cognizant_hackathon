@@ -1,0 +1,555 @@
+{% extends "base.html" %}
+
+{% block title %}My Documents - BMSIT Banking System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/teacher/dashboard">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Documents</li>
+                </ol>
+            </nav>
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">My Documents</h1>
+                    <p class="text-muted mb-0">Upload and manage your important documents</p>
+                </div>
+                <div>
+                    <a href="/teacher/dashboard" class="btn btn-secondary me-2">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                    <button type="button" class="btn btn-primary" onclick="showUploadModal()">
+                        <i class="fas fa-upload me-2"></i>Upload Document
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Document Categories -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <ul class="nav nav-tabs" id="documentTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all" type="button" role="tab">
+                        All Documents
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="identity-tab" data-bs-toggle="tab" data-bs-target="#identity" type="button" role="tab">
+                        Identity Documents
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="educational-tab" data-bs-toggle="tab" data-bs-target="#educational" type="button" role="tab">
+                        Educational Certificates
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="employment-tab" data-bs-toggle="tab" data-bs-target="#employment" type="button" role="tab">
+                        Employment Documents
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="other-tab" data-bs-toggle="tab" data-bs-target="#other" type="button" role="tab">
+                        Other Documents
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Document Content -->
+    <div class="row">
+        <div class="col-12">
+            <div class="tab-content" id="documentTabContent">
+                <!-- All Documents -->
+                <div class="tab-pane fade show active" id="all" role="tabpanel">
+                    <div id="allDocuments">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Identity Documents -->
+                <div class="tab-pane fade" id="identity" role="tabpanel">
+                    <div id="identityDocuments">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Educational Certificates -->
+                <div class="tab-pane fade" id="educational" role="tabpanel">
+                    <div id="educationalDocuments">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Employment Documents -->
+                <div class="tab-pane fade" id="employment" role="tabpanel">
+                    <div id="employmentDocuments">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Other Documents -->
+                <div class="tab-pane fade" id="other" role="tabpanel">
+                    <div id="otherDocuments">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Document Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Upload Document</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="uploadForm" class="needs-validation" novalidate enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="documentTitle" class="form-label">Document Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="documentTitle" name="title" required>
+                        <div class="invalid-feedback">Please provide a document title.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="documentCategory" class="form-label">Category <span class="text-danger">*</span></label>
+                        <select class="form-select" id="documentCategory" name="category" required>
+                            <option value="">Select Category</option>
+                            <option value="identity">Identity Documents</option>
+                            <option value="educational">Educational Certificates</option>
+                            <option value="employment">Employment Documents</option>
+                            <option value="other">Other Documents</option>
+                        </select>
+                        <div class="invalid-feedback">Please select a category.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="documentDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="documentDescription" name="description" rows="3"></textarea>
+                        <div class="form-text">Optional description or notes about the document</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="documentFile" class="form-label">Document File <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" id="documentFile" name="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required>
+                        <div class="form-text">Allowed formats: PDF, JPG, PNG, DOC, DOCX. Max size: 5MB</div>
+                        <div class="invalid-feedback">Please select a file to upload.</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="uploadDocument()">Upload Document</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Document View Modal -->
+<div class="modal fade" id="viewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="viewModalTitle">Document Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="documentView">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="downloadBtn" onclick="downloadDocument()">
+                    <i class="fas fa-download me-2"></i>Download
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="position-fixed top-0 start-0 w-100 h-100 d-none" style="background: rgba(0,0,0,0.5); z-index: 9999;">
+    <div class="d-flex justify-content-center align-items-center h-100">
+        <div class="spinner-border text-light" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentDocuments = [];
+let currentDocument = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    checkTeacherAuth().then(user => {
+        if (user) {
+            loadDocuments();
+            setupTabListeners();
+        }
+    });
+});
+
+function setupTabListeners() {
+    const tabs = document.querySelectorAll('[data-bs-toggle="tab"]');
+    tabs.forEach(tab => {
+        tab.addEventListener('shown.bs.tab', function(e) {
+            const targetTab = e.target.getAttribute('data-bs-target');
+            filterDocuments(targetTab.replace('#', ''));
+        });
+    });
+}
+
+async function loadDocuments() {
+    try {
+        // For now, we'll show a placeholder since documents API doesn't exist
+        // In a real implementation, this would call '/api/documents/my-documents'
+        displayPlaceholderDocuments();
+    } catch (error) {
+        console.error('Error loading documents:', error);
+        displayDocumentError('Failed to load documents');
+    }
+}
+
+function displayPlaceholderDocuments() {
+    // Placeholder documents for demonstration
+    const placeholderDocs = [
+        {
+            id: 1,
+            title: 'Aadhaar Card',
+            category: 'identity',
+            description: 'Identity proof document',
+            filename: 'aadhaar_card.pdf',
+            file_size: '245 KB',
+            uploaded_at: '2024-01-15',
+            status: 'verified'
+        },
+        {
+            id: 2,
+            title: 'PAN Card',
+            category: 'identity',
+            description: 'Income tax identity proof',
+            filename: 'pan_card.pdf',
+            file_size: '180 KB',
+            uploaded_at: '2024-01-15',
+            status: 'verified'
+        },
+        {
+            id: 3,
+            title: 'PhD Certificate',
+            category: 'educational',
+            description: 'Doctorate degree certificate',
+            filename: 'phd_certificate.pdf',
+            file_size: '1.2 MB',
+            uploaded_at: '2024-01-20',
+            status: 'pending'
+        },
+        {
+            id: 4,
+            title: 'Experience Certificate',
+            category: 'employment',
+            description: 'Previous employment experience',
+            filename: 'experience_cert.pdf',
+            file_size: '320 KB',
+            uploaded_at: '2024-01-25',
+            status: 'verified'
+        }
+    ];
+    
+    currentDocuments = placeholderDocs;
+    displayDocuments(currentDocuments, 'all');
+}
+
+function displayDocuments(documents, category = 'all') {
+    const containerId = category === 'all' ? 'allDocuments' : category + 'Documents';
+    const container = document.getElementById(containerId);
+    
+    if (!documents || documents.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-5">
+                <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                <h5>No Documents Found</h5>
+                <p class="text-muted">Upload your documents to get started.</p>
+                <button type="button" class="btn btn-primary" onclick="showUploadModal()">
+                    <i class="fas fa-upload me-2"></i>Upload Document
+                </button>
+            </div>
+        `;
+        return;
+    }
+    
+    let html = '<div class="row">';
+    
+    documents.forEach(doc => {
+        const statusClass = doc.status === 'verified' ? 'success' : 
+                           doc.status === 'pending' ? 'warning' : 'danger';
+        const statusText = doc.status === 'verified' ? 'Verified' : 
+                          doc.status === 'pending' ? 'Pending Review' : 'Rejected';
+        
+        html += `
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="card-title">${doc.title}</h6>
+                            <span class="badge bg-${statusClass}">${statusText}</span>
+                        </div>
+                        <p class="card-text text-muted small">${doc.description || 'No description'}</p>
+                        <div class="small text-muted">
+                            <div><i class="fas fa-file me-1"></i>${doc.filename}</div>
+                            <div><i class="fas fa-weight me-1"></i>${doc.file_size}</div>
+                            <div><i class="fas fa-calendar me-1"></i>${doc.uploaded_at}</div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="btn-group w-100">
+                            <button class="btn btn-outline-primary btn-sm" onclick="viewDocument(${doc.id})">
+                                <i class="fas fa-eye me-1"></i>View
+                            </button>
+                            <button class="btn btn-outline-success btn-sm" onclick="downloadDocument(${doc.id})">
+                                <i class="fas fa-download me-1"></i>Download
+                            </button>
+                            <button class="btn btn-outline-danger btn-sm" onclick="deleteDocument(${doc.id})">
+                                <i class="fas fa-trash me-1"></i>Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+function filterDocuments(category) {
+    let filteredDocs;
+    
+    if (category === 'all') {
+        filteredDocs = currentDocuments;
+    } else {
+        filteredDocs = currentDocuments.filter(doc => doc.category === category);
+    }
+    
+    displayDocuments(filteredDocs, category);
+}
+
+function displayDocumentError(message) {
+    const containers = ['allDocuments', 'identityDocuments', 'educationalDocuments', 'employmentDocuments', 'otherDocuments'];
+    containers.forEach(containerId => {
+        const container = document.getElementById(containerId);
+        if (container) {
+            container.innerHTML = `
+                <div class="alert alert-danger text-center">
+                    <i class="fas fa-exclamation-triangle me-2"></i>${message}
+                </div>
+            `;
+        }
+    });
+}
+
+function showUploadModal() {
+    document.getElementById('uploadForm').reset();
+    const modal = new bootstrap.Modal(document.getElementById('uploadModal'));
+    modal.show();
+}
+
+async function uploadDocument() {
+    try {
+        const form = document.getElementById('uploadForm');
+        if (!form.checkValidity()) {
+            form.classList.add('was-validated');
+            return;
+        }
+
+        const formData = new FormData(form);
+        const file = document.getElementById('documentFile').files[0];
+        
+        // Validate file size (5MB max)
+        if (file && file.size > 5 * 1024 * 1024) {
+            alert('File size must be less than 5MB');
+            return;
+        }
+
+        showLoading(true);
+
+        // In a real implementation, this would call '/api/documents/upload'
+        // For now, we'll simulate the upload
+        await simulateUpload();
+        
+        const modal = bootstrap.Modal.getInstance(document.getElementById('uploadModal'));
+        modal.hide();
+        alert('Document uploaded successfully!');
+        loadDocuments(); // Reload the documents
+        
+    } catch (error) {
+        console.error('Error uploading document:', error);
+        alert('Failed to upload document: ' + error.message);
+    } finally {
+        showLoading(false);
+    }
+}
+
+function simulateUpload() {
+    return new Promise((resolve) => {
+        setTimeout(() => {
+            // Add a new document to the list
+            const formData = new FormData(document.getElementById('uploadForm'));
+            const newDoc = {
+                id: currentDocuments.length + 1,
+                title: formData.get('title'),
+                category: formData.get('category'),
+                description: formData.get('description'),
+                filename: document.getElementById('documentFile').files[0].name,
+                file_size: Math.round(document.getElementById('documentFile').files[0].size / 1024) + ' KB',
+                uploaded_at: new Date().toISOString().split('T')[0],
+                status: 'pending'
+            };
+            
+            currentDocuments.push(newDoc);
+            resolve();
+        }, 2000);
+    });
+}
+
+function viewDocument(docId) {
+    const doc = currentDocuments.find(d => d.id === docId);
+    if (!doc) return;
+    
+    currentDocument = doc;
+    
+    document.getElementById('viewModalTitle').textContent = doc.title;
+    
+    const statusClass = doc.status === 'verified' ? 'success' : 
+                       doc.status === 'pending' ? 'warning' : 'danger';
+    const statusText = doc.status === 'verified' ? 'Verified' : 
+                      doc.status === 'pending' ? 'Pending Review' : 'Rejected';
+    
+    const html = `
+        <div class="row">
+            <div class="col-md-6">
+                <h6>Document Information</h6>
+                <table class="table table-sm">
+                    <tr><td><strong>Title:</strong></td><td>${doc.title}</td></tr>
+                    <tr><td><strong>Category:</strong></td><td>${doc.category}</td></tr>
+                    <tr><td><strong>Filename:</strong></td><td>${doc.filename}</td></tr>
+                    <tr><td><strong>Size:</strong></td><td>${doc.file_size}</td></tr>
+                    <tr><td><strong>Uploaded:</strong></td><td>${doc.uploaded_at}</td></tr>
+                    <tr><td><strong>Status:</strong></td><td><span class="badge bg-${statusClass}">${statusText}</span></td></tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <h6>Description</h6>
+                <p>${doc.description || 'No description provided'}</p>
+                
+                ${doc.status === 'rejected' ? `
+                <div class="alert alert-danger">
+                    <h6>Rejection Reason</h6>
+                    <p>Document quality is not clear. Please upload a clearer version.</p>
+                </div>
+                ` : ''}
+            </div>
+        </div>
+        
+        <div class="row mt-3">
+            <div class="col-12">
+                <div class="border rounded p-3 text-center bg-light">
+                    <i class="fas fa-file-alt fa-4x text-muted mb-2"></i>
+                    <p class="mb-0">Document preview not available</p>
+                    <small class="text-muted">Click download to view the document</small>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('documentView').innerHTML = html;
+    
+    const modal = new bootstrap.Modal(document.getElementById('viewModal'));
+    modal.show();
+}
+
+function downloadDocument(docId) {
+    const doc = docId ? currentDocuments.find(d => d.id === docId) : currentDocument;
+    if (!doc) return;
+    
+    // In a real implementation, this would call '/api/documents/download/{id}'
+    alert(`Download would start for: ${doc.filename}`);
+}
+
+async function deleteDocument(docId) {
+    try {
+        const doc = currentDocuments.find(d => d.id === docId);
+        if (!doc) return;
+        
+        if (!confirm(`Are you sure you want to delete "${doc.title}"? This action cannot be undone.`)) return;
+        
+        showLoading(true);
+        
+        // In a real implementation, this would call '/api/documents/delete/{id}'
+        // For now, we'll simulate the deletion
+        await simulateDelete(docId);
+        
+        alert('Document deleted successfully!');
+        loadDocuments(); // Reload the documents
+        
+    } catch (error) {
+        console.error('Error deleting document:', error);
+        alert('Failed to delete document: ' + error.message);
+    } finally {
+        showLoading(false);
+    }
+}
+
+function simulateDelete(docId) {
+    return new Promise((resolve) => {
+        setTimeout(() => {
+            currentDocuments = currentDocuments.filter(d => d.id !== docId);
+            resolve();
+        }, 1000);
+    });
+}
+
+function showLoading(show) {
+    const overlay = document.getElementById('loadingOverlay');
+    if (show) {
+        overlay.classList.remove('d-none');
+    } else {
+        overlay.classList.add('d-none');
+    }
+}
+</script>
+{% endblock %}

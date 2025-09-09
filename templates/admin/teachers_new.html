@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}Add New Teacher - BMSIT Banking System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/admin/dashboard">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="/admin/teachers">Teachers</a></li>
+                    <li class="breadcrumb-item active">Add New Teacher</li>
+                </ol>
+            </nav>
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">Add New Teacher</h1>
+                    <p class="text-muted mb-0">Register a new faculty member in the system</p>
+                </div>
+                <div>
+                    <a href="/admin/teachers" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Teachers
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Teacher Form -->
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i>Teacher Information</h5>
+                </div>
+                <div class="card-body">
+                    <form id="addTeacherForm" class="needs-validation" novalidate>
+                        <div class="row">
+                            <!-- Personal Information -->
+                            <div class="col-md-6 mb-3">
+                                <label for="firstName" class="form-label">First Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="firstName" name="first_name" required>
+                                <div class="invalid-feedback">Please provide a first name.</div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="lastName" class="form-label">Last Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="lastName" name="last_name" required>
+                                <div class="invalid-feedback">Please provide a last name.</div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" id="email" name="email" required>
+                                <div class="invalid-feedback">Please provide a valid email address.</div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="phone" class="form-label">Phone Number <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control" id="phone" name="phone" pattern="[0-9]{10}" required>
+                                <div class="invalid-feedback">Please provide a valid 10-digit phone number.</div>
+                            </div>
+                            
+                            <!-- Employment Information -->
+                            <div class="col-md-6 mb-3">
+                                <label for="employeeCode" class="form-label">Employee Code <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="employeeCode" name="employee_code" required>
+                                <div class="invalid-feedback">Please provide an employee code.</div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="department" class="form-label">Department <span class="text-danger">*</span></label>
+                                <select class="form-select" id="department" name="department" required>
+                                    <option value="">Select Department</option>
+                                    <option value="Computer Science and Engineering">Computer Science and Engineering</option>
+                                    <option value="Electronics and Communication Engineering">Electronics and Communication Engineering</option>
+                                    <option value="Mechanical Engineering">Mechanical Engineering</option>
+                                    <option value="Civil Engineering">Civil Engineering</option>
+                                    <option value="Information Science and Engineering">Information Science and Engineering</option>
+                                    <option value="Electrical and Electronics Engineering">Electrical and Electronics Engineering</option>
+                                </select>
+                                <div class="invalid-feedback">Please select a department.</div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="designation" class="form-label">Designation <span class="text-danger">*</span></label>
+                                <select class="form-select" id="designation" name="designation" required>
+                                    <option value="">Select Designation</option>
+                                    <option value="Professor">Professor</option>
+                                    <option value="Associate Professor">Associate Professor</option>
+                                    <option value="Assistant Professor">Assistant Professor</option>
+                                    <option value="Lecturer">Lecturer</option>
+                                </select>
+                                <div class="invalid-feedback">Please select a designation.</div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="dateOfJoining" class="form-label">Date of Joining <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="dateOfJoining" name="date_of_joining" required>
+                                <div class="invalid-feedback">Please provide the date of joining.</div>
+                            </div>
+                            
+                            <!-- Identity Information -->
+                            <div class="col-md-6 mb-3">
+                                <label for="pan" class="form-label">PAN Number <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="pan" name="pan" pattern="[A-Z]{5}[0-9]{4}[A-Z]{1}" style="text-transform: uppercase;" required>
+                                <div class="invalid-feedback">Please provide a valid PAN number (e.g., ABCDE1234F).</div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="aadhaar" class="form-label">Aadhaar Number <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="aadhaar" name="aadhaar" pattern="[0-9]{12}" required>
+                                <div class="invalid-feedback">Please provide a valid 12-digit Aadhaar number.</div>
+                            </div>
+                            
+                            <!-- Password -->
+                            <div class="col-12 mb-4">
+                                <label for="password" class="form-label">Temporary Password <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="password" class="form-control" id="password" name="password" minlength="8" required>
+                                    <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <div class="form-text">Teacher will be required to change this password on first login.</div>
+                                <div class="invalid-feedback">Password must be at least 8 characters long.</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Submit Button -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="button" class="btn btn-secondary me-md-2" onclick="window.history.back()">Cancel</button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-user-plus me-2"></i>Add Teacher
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal fade" id="successModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">Teacher Added Successfully</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center">
+                    <i class="fas fa-check-circle text-success fa-3x mb-3"></i>
+                    <h6>Teacher has been registered successfully!</h6>
+                    <p class="text-muted mb-0" id="successMessage"></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="window.location.href='/admin/teachers'">View All Teachers</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Check admin authentication and update navigation
+    checkAdminAuth().then(user => {
+        if (user) {
+            setupTeacherForm();
+        }
+    });
+});
+
+function setupTeacherForm() {
+    // Password toggle
+    const passwordInput = document.getElementById('password');
+    const togglePassword = document.getElementById('togglePassword');
+    
+    togglePassword.addEventListener('click', function() {
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+        
+        const icon = togglePassword.querySelector('i');
+        if (type === 'password') {
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        } else {
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        }
+    });
+    
+    // Form validation and submission
+    const form = document.getElementById('addTeacherForm');
+    form.addEventListener('submit', function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        
+        if (form.checkValidity()) {
+            handleSubmit();
+        }
+        
+        form.classList.add('was-validated');
+    });
+}
+
+async function handleSubmit() {
+    const form = document.getElementById('addTeacherForm');
+    const formData = new FormData(form);
+    const submitBtn = form.querySelector('[type="submit"]');
+    
+    // Convert FormData to JSON
+    const teacherData = {};
+    formData.forEach((value, key) => {
+        teacherData[key] = value;
+    });
+    
+    try {
+        // Show loading state
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Adding Teacher...';
+        
+        const token = localStorage.getItem('authToken');
+        const response = await fetch('/api/teachers/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify(teacherData)
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Show success modal
+            document.getElementById('successMessage').textContent = 
+                `Teacher ID: ${data.data.teacher_id}`;
+            
+            const successModal = new bootstrap.Modal(document.getElementById('successModal'));
+            successModal.show();
+            
+            // Reset form
+            form.reset();
+            form.classList.remove('was-validated');
+            
+        } else {
+            throw new Error(data.error?.message || 'Failed to add teacher');
+        }
+        
+    } catch (error) {
+        console.error('Error adding teacher:', error);
+        alert('Failed to add teacher: ' + error.message);
+    } finally {
+        // Reset button
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-user-plus me-2"></i>Add Teacher';
+    }
+}
+</script>
+{% endblock %}

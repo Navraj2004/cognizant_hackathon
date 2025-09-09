@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BMSIT Banking System - File Directory</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .folder { color: #0066cc; font-weight: bold; }
+        .file { color: #333; }
+        a { text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        ul { list-style-type: none; padding-left: 20px; }
+        li { margin: 5px 0; }
+    </style>
+</head>
+<body>
+    <h1>BMSIT Banking System Files</h1>
+    <p>Use wget or curl to download files/folders:</p>
+    <code>wget -r -np -k http://10.250.33.52:8000/</code>
+    
+    <h2>Directory Structure</h2>
+    <ul>
+        <li><a href="app.py" class="file">📄 app.py</a></li>
+        <li><a href="requirements.txt" class="file">📄 requirements.txt</a></li>
+        <li><a href="docs/" class="folder">📁 docs/</a></li>
+        <li><a href="database/" class="folder">📁 database/</a></li>
+        <li><a href="modules/" class="folder">📁 modules/</a></li>
+        <li><a href="templates/" class="folder">📁 templates/</a></li>
+        <li><a href="static/" class="folder">📁 static/</a></li>
+        <li><a href="security/" class="folder">📁 security/</a></li>
+        <li><a href="utils/" class="folder">📁 utils/</a></li>
+        <li><a href="scripts/" class="folder">📁 scripts/</a></li>
+        <li><a href="logs/" class="folder">📁 logs/</a></li>
+    </ul>
+    
+    <h2>Quick Download Commands</h2>
+    <p><strong>Download entire project:</strong></p>
+    <code>wget -r -np -k -E -p http://10.250.33.52:8000/</code>
+    
+    <p><strong>Or using curl:</strong></p>
+    <code>curl -O -J -L http://10.250.33.52:8000/</code>
+</body>
+</html>

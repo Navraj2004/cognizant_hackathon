@@ -1,0 +1,396 @@
+{% extends "base.html" %}
+
+{% block title %}Teachers Management - BMSIT Banking System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">Teachers Management</h1>
+                    <p class="text-muted mb-0">Manage faculty members and their information</p>
+                </div>
+                <div>
+                    <a href="/admin/teachers/new" class="btn btn-primary">
+                        <i class="fas fa-user-plus me-2"></i>Add New Teacher
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-1" id="totalTeachers">0</h4>
+                            <p class="mb-0">Total Teachers</p>
+                        </div>
+                        <div>
+                            <i class="fas fa-users fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-1" id="activeTeachers">0</h4>
+                            <p class="mb-0">Active Teachers</p>
+                        </div>
+                        <div>
+                            <i class="fas fa-user-check fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-1" id="pendingBanking">0</h4>
+                            <p class="mb-0">Banking Pending</p>
+                        </div>
+                        <div>
+                            <i class="fas fa-university fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-1" id="verifiedBanking">0</h4>
+                            <p class="mb-0">Banking Verified</p>
+                        </div>
+                        <div>
+                            <i class="fas fa-check-circle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Search</label>
+                            <input type="text" class="form-control" id="searchInput" placeholder="Search by name, email...">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Department</label>
+                            <select class="form-select" id="departmentFilter">
+                                <option value="">All Departments</option>
+                                <option value="Computer Science and Engineering">Computer Science and Engineering</option>
+                                <option value="Electronics and Communication Engineering">Electronics and Communication Engineering</option>
+                                <option value="Mechanical Engineering">Mechanical Engineering</option>
+                                <option value="Civil Engineering">Civil Engineering</option>
+                                <option value="Information Science and Engineering">Information Science and Engineering</option>
+                                <option value="Electrical and Electronics Engineering">Electrical and Electronics Engineering</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" id="statusFilter">
+                                <option value="">All Status</option>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Banking Status</label>
+                            <select class="form-select" id="bankingFilter">
+                                <option value="">All</option>
+                                <option value="verified">Verified</option>
+                                <option value="pending">Pending</option>
+                                <option value="missing">Not Added</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Teachers Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Teachers List</h5>
+                </div>
+                <div class="card-body">
+                    <div id="teachersTableContainer">
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Loading teachers...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let teachersData = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Check admin authentication and update navigation
+    checkAdminAuth().then(user => {
+        if (user) {
+            loadTeachersData();
+        }
+    });
+    setupEventListeners();
+});
+
+function setupEventListeners() {
+    document.getElementById('searchInput').addEventListener('input', filterTeachers);
+    document.getElementById('departmentFilter').addEventListener('change', filterTeachers);
+    document.getElementById('statusFilter').addEventListener('change', filterTeachers);
+    document.getElementById('bankingFilter').addEventListener('change', filterTeachers);
+}
+
+async function loadTeachersData() {
+    try {
+        const token = localStorage.getItem('authToken');
+        
+        // Function to fetch a single page
+        const fetchPage = async (page) => {
+            const response = await fetch(`/api/teachers/?page=${page}`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                }
+            });
+            return response.json();
+        };
+
+        // Fetch the first page to get pagination details
+        const firstPageData = await fetchPage(1);
+
+        if (!firstPageData.success) {
+            console.error('Failed to load teachers:', firstPageData.error);
+            displayError('Failed to load teachers data');
+            return;
+        }
+
+        let allTeachers = firstPageData.data.items || [];
+        const totalPages = firstPageData.data.pagination.total_pages;
+
+        // If there are more pages, fetch them in parallel
+        if (totalPages > 1) {
+            const pagePromises = [];
+            for (let page = 2; page <= totalPages; page++) {
+                pagePromises.push(fetchPage(page));
+            }
+
+            const subsequentPagesData = await Promise.all(pagePromises);
+
+            for (const pageData of subsequentPagesData) {
+                if (pageData.success) {
+                    allTeachers = allTeachers.concat(pageData.data.items || []);
+                } else {
+                    console.warn('Failed to load a page of teachers:', pageData.error);
+                }
+            }
+        }
+
+        teachersData = allTeachers;
+        updateStats();
+        displayTeachers(teachersData);
+
+    } catch (error) {
+        console.error('Error loading teachers:', error);
+        displayError('Error loading teachers data');
+    }
+}
+
+function updateStats() {
+    const total = teachersData.length;
+    const active = teachersData.filter(t => t.is_active).length;
+    const withBanking = teachersData.filter(t => t.banking_status === 'verified').length;
+    const pendingBanking = teachersData.filter(t => t.banking_status === 'pending').length;
+
+    document.getElementById('totalTeachers').textContent = total;
+    document.getElementById('activeTeachers').textContent = active;
+    document.getElementById('verifiedBanking').textContent = withBanking;
+    document.getElementById('pendingBanking').textContent = pendingBanking;
+}
+
+function displayTeachers(teachers) {
+    const container = document.getElementById('teachersTableContainer');
+    
+    if (teachers.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-5">
+                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No teachers found</p>
+                <a href="/admin/teachers/new" class="btn btn-primary">Add First Teacher</a>
+            </div>
+        `;
+        return;
+    }
+
+    let html = `
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Employee Code</th>
+                        <th>Department</th>
+                        <th>Designation</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        <th>Banking</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+
+    teachers.forEach(teacher => {
+        const statusBadge = teacher.is_active 
+            ? '<span class="badge bg-success">Active</span>' 
+            : '<span class="badge bg-danger">Inactive</span>';
+        
+        let bankingBadge = '<span class="badge bg-secondary">Not Added</span>';
+        if (teacher.banking_status === 'verified') {
+            bankingBadge = '<span class="badge bg-success">Verified</span>';
+        } else if (teacher.banking_status === 'pending') {
+            bankingBadge = '<span class="badge bg-warning">Pending</span>';
+        }
+
+        html += `
+            <tr>
+                <td>
+                    <div class="d-flex align-items-center">
+                        <div class="avatar me-3">
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                ${teacher.first_name.charAt(0)}${teacher.last_name.charAt(0)}
+                            </div>
+                        </div>
+                        <div>
+                            <div class="fw-bold">${teacher.first_name} ${teacher.last_name}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>${teacher.employee_code}</td>
+                <td>${teacher.department}</td>
+                <td>${teacher.designation}</td>
+                <td>${teacher.email}</td>
+                <td>${statusBadge}</td>
+                <td>${bankingBadge}</td>
+                <td>
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="viewTeacher('${teacher.teacher_id}')">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-success" onclick="editTeacher('${teacher.teacher_id}')">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        ${teacher.is_active 
+                            ? `<button type="button" class="btn btn-sm btn-outline-warning" onclick="deactivateTeacher('${teacher.teacher_id}')"><i class="fas fa-pause"></i></button>`
+                            : `<button type="button" class="btn btn-sm btn-outline-success" onclick="activateTeacher('${teacher.teacher_id}')"><i class="fas fa-play"></i></button>`
+                        }
+                    </div>
+                </td>
+            </tr>
+        `;
+    });
+
+    html += `
+                </tbody>
+            </table>
+        </div>
+    `;
+
+    container.innerHTML = html;
+}
+
+function filterTeachers() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const department = document.getElementById('departmentFilter').value;
+    const status = document.getElementById('statusFilter').value;
+    const banking = document.getElementById('bankingFilter').value;
+
+    let filtered = teachersData.filter(teacher => {
+        const matchSearch = !search || 
+            teacher.first_name.toLowerCase().includes(search) ||
+            teacher.last_name.toLowerCase().includes(search) ||
+            teacher.email.toLowerCase().includes(search) ||
+            teacher.employee_code.toLowerCase().includes(search);
+        
+        const matchDepartment = !department || teacher.department === department;
+        const matchStatus = !status || 
+            (status === 'active' && teacher.is_active) ||
+            (status === 'inactive' && !teacher.is_active);
+        
+        const matchBanking = !banking ||
+            (banking === 'verified' && teacher.banking_status === 'verified') ||
+            (banking === 'pending' && teacher.banking_status === 'pending') ||
+            (banking === 'missing' && !teacher.banking_status);
+
+        return matchSearch && matchDepartment && matchStatus && matchBanking;
+    });
+
+    displayTeachers(filtered);
+}
+
+function displayError(message) {
+    const container = document.getElementById('teachersTableContainer');
+    container.innerHTML = `
+        <div class="text-center py-5">
+            <i class="fas fa-exclamation-triangle fa-3x text-danger mb-3"></i>
+            <p class="text-danger">${message}</p>
+            <button class="btn btn-primary" onclick="loadTeachersData()">Retry</button>
+        </div>
+    `;
+}
+
+function viewTeacher(teacherId) {
+    // TODO: Implement view teacher modal
+    console.log('View teacher:', teacherId);
+}
+
+function editTeacher(teacherId) {
+    // TODO: Implement edit teacher functionality
+    console.log('Edit teacher:', teacherId);
+}
+
+function activateTeacher(teacherId) {
+    // TODO: Implement activate teacher
+    console.log('Activate teacher:', teacherId);
+}
+
+function deactivateTeacher(teacherId) {
+    // TODO: Implement deactivate teacher
+    console.log('Deactivate teacher:', teacherId);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="BMSIT Teacher Salary Banking System - Secure banking details management">
+    <meta name="author" content="BMSIT IT Department">
+    <title>{% block title %}BMSIT Banking System{% endblock %}</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link href="{{ url_for('static', filename='css/main.css') }}" rel="stylesheet">
+    
+    {% block extra_css %}{% endblock %}
+    
+    <!-- Security headers -->
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="X-XSS-Protection" content="1; mode=block">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="BMSIT" height="40" class="d-inline-block align-top me-2">
+                BMSIT Banking
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    {% if current_user and current_user.is_authenticated %}
+                        {% if current_user.user_type == 'TEACHER' %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('teacher.dashboard') }}">
+                                    <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('teacher.profile') }}">
+                                    <i class="fas fa-user me-1"></i>Profile
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('teacher.banking') }}">
+                                    <i class="fas fa-university me-1"></i>Banking
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('teacher.salary') }}">
+                                    <i class="fas fa-money-check-alt me-1"></i>Salary
+                                </a>
+                            </li>
+                        {% elif current_user.user_type == 'ADMIN' %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('admin.dashboard') }}">
+                                    <i class="fas fa-chart-line me-1"></i>Dashboard
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('admin.teachers') }}">
+                                    <i class="fas fa-users me-1"></i>Teachers
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('admin.banking') }}">
+                                    <i class="fas fa-university me-1"></i>Banking
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('admin.salary') }}">
+                                    <i class="fas fa-calculator me-1"></i>Salary
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+                
+                <ul class="navbar-nav">
+                    {% if current_user and current_user.is_authenticated %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user-circle me-1"></i>
+                                {{ current_user.full_name or current_user.username }}
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="{{ url_for('profile') }}">
+                                    <i class="fas fa-user me-2"></i>Profile
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('settings') }}">
+                                    <i class="fas fa-cog me-2"></i>Settings
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('logout') }}">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                </a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('login') }}">
+                                <i class="fas fa-sign-in-alt me-1"></i>Login
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="container mt-3">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        <!-- Page Content -->
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Footer -->
+    <footer class="footer bg-dark text-light py-4 mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>BMS Institute of Technology</h5>
+                    <p class="mb-0">Bull Temple Road, Basavanagudi</p>
+                    <p class="mb-0">Bangalore - 560019, Karnataka</p>
+                    <p class="mb-0">
+                        <i class="fas fa-phone me-1"></i> +91-80-26605002
+                        <span class="mx-2">|</span>
+                        <i class="fas fa-envelope me-1"></i> info@bmsit.in
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="mb-1">
+                        <i class="fas fa-shield-alt me-1"></i>
+                        Secured with AES-256 Encryption
+                    </p>
+                    <p class="mb-1">
+                        <i class="fas fa-lock me-1"></i>
+                        Banking Grade Security
+                    </p>
+                    <small class="text-muted">
+                        © {{ current_year }} BMSIT Banking System. All rights reserved.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Scripts -->
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- jQuery -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    <!-- Global Authentication Check -->
+    <script>
+        // Global authentication functions
+        async function checkAdminAuth() {
+            const token = localStorage.getItem('authToken');
+            if (!token) return null;
+            
+            try {
+                const response = await fetch('/api/auth/validate', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    return data.success ? data.data.user : null;
+                }
+                return null;
+            } catch (error) {
+                console.error('Auth verification failed:', error);
+                return null;
+            }
+        }
+        
+        // Update navbar based on authentication status
+        function updateNavbar(user) {
+            const navbarNav = document.querySelector('#navbarNav ul.navbar-nav:last-child');
+            if (!navbarNav) return;
+            
+            if (user) {
+                // User is logged in - show user dropdown, hide login
+                navbarNav.innerHTML = `
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-1"></i>
+                            ${user.full_name || user.username || 'User'}
+                        </a>
+                        <ul class="dropdown-menu">
+                            ${user.user_type === 'TEACHER' ? 
+                                '<li><a class="dropdown-item" href="/teacher/profile"><i class="fas fa-user me-2"></i>Profile</a></li>' :
+                                '<li><a class="dropdown-item" href="/admin/dashboard"><i class="fas fa-chart-line me-2"></i>Dashboard</a></li>'
+                            }
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="logout()">
+                                <i class="fas fa-sign-out-alt me-2"></i>Logout
+                            </a></li>
+                        </ul>
+                    </li>
+                `;
+                
+                // Update main navigation based on user type
+                const mainNav = document.querySelector('#navbarNav ul.navbar-nav:first-child');
+                if (user.user_type === 'ADMIN') {
+                    mainNav.innerHTML = `
+                        <li class="nav-item">
+                            <a class="nav-link" href="/admin/dashboard">
+                                <i class="fas fa-chart-line me-1"></i>Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/admin/teachers">
+                                <i class="fas fa-users me-1"></i>Teachers
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/admin/salary-structures">
+                                <i class="fas fa-money-check-alt me-1"></i>Salary Structures
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/admin/salary/process">
+                                <i class="fas fa-calculator me-1"></i>Process Salary
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/admin/reports">
+                                <i class="fas fa-chart-bar me-1"></i>Reports
+                            </a>
+                        </li>
+                    `;
+                } else if (user.user_type === 'TEACHER') {
+                    mainNav.innerHTML = `
+                        <li class="nav-item">
+                            <a class="nav-link" href="/teacher/dashboard">
+                                <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/teacher/profile">
+                                <i class="fas fa-user me-1"></i>Profile
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/teacher/banking">
+                                <i class="fas fa-university me-1"></i>Banking
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/teacher/salary">
+                                <i class="fas fa-money-check-alt me-1"></i>Salary
+                            </a>
+                        </li>
+                    `;
+                }
+            } else {
+                // User is not logged in - show login button, clear main nav
+                navbarNav.innerHTML = `
+                    <li class="nav-item">
+                        <a class="nav-link" href="/login">
+                            <i class="fas fa-sign-in-alt me-1"></i>Login
+                        </a>
+                    </li>
+                `;
+                
+                // Clear main navigation for non-authenticated users
+                const mainNav = document.querySelector('#navbarNav ul.navbar-nav:first-child');
+                mainNav.innerHTML = '';
+            }
+        }
+        
+        // Logout function
+        function logout() {
+            localStorage.removeItem('authToken');
+            sessionStorage.clear();
+            window.location.href = '/login';
+        }
+        
+        // Initialize navbar on page load
+        document.addEventListener('DOMContentLoaded', async function() {
+            const user = await checkAdminAuth();
+            updateNavbar(user);
+        });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+    
+    <!-- Security: Disable right-click in production -->
+    {% if not config.DEBUG %}
+    <script>
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+        });
+        
+        document.addEventListener('keydown', function(e) {
+            // Disable F12, Ctrl+Shift+I, Ctrl+U
+            if (e.keyCode === 123 || 
+                (e.ctrlKey && e.shiftKey && e.keyCode === 73) || 
+                (e.ctrlKey && e.keyCode === 85)) {
+                e.preventDefault();
+            }
+        });
+    </script>
+    {% endif %}
+</body>
+</html>

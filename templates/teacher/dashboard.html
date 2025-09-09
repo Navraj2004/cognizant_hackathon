@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}Teacher Dashboard - BMSIT Banking System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="bg-gradient-primary text-white rounded-3 p-4">
+                <h1 class="h3 mb-2">Welcome, Teacher!</h1>
+                <p class="mb-0 opacity-75">Manage your profile, banking details, and view salary information securely.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <i class="fas fa-university fa-2x text-primary mb-2"></i>
+                    <h5 class="card-title">Banking Status</h5>
+                    <p class="card-text" id="banking-status">Loading...</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <i class="fas fa-money-check-alt fa-2x text-success mb-2"></i>
+                    <h5 class="card-title">This Month</h5>
+                    <p class="card-text" id="current-salary">Loading...</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <i class="fas fa-calendar-alt fa-2x text-info mb-2"></i>
+                    <h5 class="card-title">Total Paid</h5>
+                    <p class="card-text" id="total-paid">Loading...</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <i class="fas fa-user-check fa-2x text-warning mb-2"></i>
+                    <h5 class="card-title">Profile</h5>
+                    <p class="card-text">Complete</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-2">
+                            <button class="btn btn-outline-primary w-100" onclick="window.location.href='/teacher/profile'">
+                                <i class="fas fa-user-edit me-2"></i>Update Profile
+                            </button>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <button class="btn btn-outline-success w-100" onclick="window.location.href='/teacher/banking'">
+                                <i class="fas fa-university me-2"></i>Banking Details
+                            </button>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <button class="btn btn-outline-info w-100" onclick="window.location.href='/teacher/salary'">
+                                <i class="fas fa-money-bill-wave me-2"></i>Salary History
+                            </button>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <button class="btn btn-outline-warning w-100" onclick="window.location.href='/teacher/documents'">
+                                <i class="fas fa-file-upload me-2"></i>Documents
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Salary Transactions</h5>
+                </div>
+                <div class="card-body">
+                    <div id="recent-transactions">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Important Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-shield-alt me-2"></i>Security Notice</h6>
+                        <p class="mb-0 small">All your data is encrypted with AES-256 encryption for maximum security.</p>
+                    </div>
+                    
+                    <div class="alert alert-success">
+                        <h6><i class="fas fa-calendar me-2"></i>Salary Schedule</h6>
+                        <p class="mb-0 small">Salaries are processed on the 1st of every month.</p>
+                    </div>
+                    
+                    <div class="alert alert-warning">
+                        <h6><i class="fas fa-exclamation-triangle me-2"></i>Banking Details</h6>
+                        <p class="mb-0 small">Please ensure your banking details are verified for salary processing.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadDashboardData();
+});
+
+async function loadDashboardData() {
+    try {
+        // Load banking status
+        const bankingResponse = await apiCall('/banking/my-primary', 'GET', null, true);
+        const bankingStatus = document.getElementById('banking-status');
+        
+        if (bankingResponse.success) {
+            if (bankingResponse.data.is_verified) {
+                bankingStatus.innerHTML = '<span class="text-success">Verified</span>';
+            } else {
+                bankingStatus.innerHTML = '<span class="text-warning">Pending</span>';
+            }
+        } else {
+            bankingStatus.innerHTML = '<span class="text-danger">Not Added</span>';
+        }
+        
+        // Load salary summary
+        const salaryResponse = await apiCall('/salary/my-summary', 'GET', null, true);
+        if (salaryResponse.success) {
+            const currentMonth = new Date().getMonth() + 1;
+            const currentMonthData = salaryResponse.data.months?.find(m => m.salary_month === currentMonth);
+            
+            document.getElementById('current-salary').textContent = 
+                currentMonthData ? currentMonthData.net_amount_formatted : 'Not Processed';
+            
+            document.getElementById('total-paid').textContent = 
+                salaryResponse.data.total_net_formatted || '₹0';
+        }
+        
+        // Load recent transactions
+        const transactionsResponse = await apiCall('/salary/my-transactions?per_page=5', 'GET', null, true);
+        if (transactionsResponse.success) {
+            displayRecentTransactions(transactionsResponse.data.items);
+        }
+        
+    } catch (error) {
+        console.error('Failed to load dashboard data:', error);
+    }
+}
+
+function displayRecentTransactions(transactions) {
+    const container = document.getElementById('recent-transactions');
+    
+    if (!transactions || transactions.length === 0) {
+        container.innerHTML = '<p class="text-muted text-center">No salary transactions found.</p>';
+        return;
+    }
+    
+    let html = '<div class="table-responsive"><table class="table table-sm"><thead><tr>';
+    html += '<th>Month/Year</th><th>Amount</th><th>Status</th><th>Date</th>';
+    html += '</tr></thead><tbody>';
+    
+    transactions.forEach(transaction => {
+        const statusClass = transaction.payment_status === 'SUCCESS' ? 'success' : 
+                           transaction.payment_status === 'PENDING' ? 'warning' : 'danger';
+        
+        html += `<tr>
+            <td>${getMonthName(transaction.salary_month)} ${transaction.salary_year}</td>
+            <td>${transaction.net_amount_formatted}</td>
+            <td><span class="badge bg-${statusClass}">${transaction.payment_status}</span></td>
+            <td>${transaction.payment_date || 'Pending'}</td>
+        </tr>`;
+    });
+    
+    html += '</tbody></table></div>';
+    container.innerHTML = html;
+}
+
+function getMonthName(month) {
+    const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    return months[month - 1] || '';
+}
+</script>
+{% endblock %}

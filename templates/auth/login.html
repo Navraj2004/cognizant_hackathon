@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+
+{% block title %}Login - BMSIT Banking System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center mt-5">
+        <div class="col-lg-5 col-md-7">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white text-center py-4">
+                    <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="BMSIT" height="60" class="mb-3">
+                    <h3 class="mb-0">BMSIT Banking System</h3>
+                    <p class="mb-0 opacity-75">Secure Login Portal</p>
+                </div>
+                <div class="card-body p-5">
+                    <form id="loginForm" class="needs-validation" novalidate>
+                        <!-- Login Type Selection -->
+                        <div class="mb-4">
+                            <label class="form-label">Login As</label>
+                            <div class="btn-group w-100" role="group" aria-label="Login type">
+                                <input type="radio" class="btn-check" name="type" id="teacher" value="teacher" checked>
+                                <label class="btn btn-outline-primary" for="teacher">
+                                    <i class="fas fa-chalkboard-teacher me-2"></i>Teacher
+                                </label>
+                                
+                                <input type="radio" class="btn-check" name="type" id="admin" value="admin">
+                                <label class="btn btn-outline-primary" for="admin">
+                                    <i class="fas fa-user-shield me-2"></i>Admin
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- Teacher Login Fields -->
+                        <div id="teacherFields">
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email Address</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-envelope"></i>
+                                    </span>
+                                    <input type="email" class="form-control" id="email" name="email" 
+                                           placeholder="Enter your email address" required>
+                                    <div class="invalid-feedback">
+                                        Please provide a valid email address.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Admin Login Fields -->
+                        <div id="adminFields" style="display: none;">
+                            <div class="mb-3">
+                                <label for="username" class="form-label">Username</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-user"></i>
+                                    </span>
+                                    <input type="text" class="form-control" id="username" name="username" 
+                                           placeholder="Enter your username">
+                                    <div class="invalid-feedback">
+                                        Please provide a username.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Password Field -->
+                        <div class="mb-4">
+                            <label for="password" class="form-label">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="fas fa-lock"></i>
+                                </span>
+                                <input type="password" class="form-control" id="password" name="password" 
+                                       placeholder="Enter your password" required>
+                                <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <div class="invalid-feedback">
+                                    Please provide your password.
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Remember Me -->
+                        <div class="mb-4">
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="rememberMe" name="remember_me">
+                                <label class="form-check-label" for="rememberMe">
+                                    Remember me for 30 days
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- Submit Button -->
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg" data-original-text="Sign In">
+                                <i class="fas fa-sign-in-alt me-2"></i>Sign In
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <!-- Additional Links -->
+                    <div class="text-center mt-4">
+                        <a href="#" class="text-muted" onclick="showForgotPassword()">
+                            <i class="fas fa-question-circle me-1"></i>Forgot your password?
+                        </a>
+                    </div>
+                </div>
+                <div class="card-footer text-center py-3 bg-light">
+                    <div class="row text-muted small">
+                        <div class="col">
+                            <i class="fas fa-shield-alt text-success"></i>
+                            AES-256 Encrypted
+                        </div>
+                        <div class="col">
+                            <i class="fas fa-lock text-success"></i>
+                            Bank-Grade Security
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- System Status -->
+            <div class="text-center mt-4">
+                <div class="d-inline-flex align-items-center text-muted">
+                    <div class="spinner-grow spinner-grow-sm text-success me-2" role="status" style="width: 0.75rem; height: 0.75rem;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <small>All systems operational</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Institution Info -->
+    <div class="row justify-content-center mt-5">
+        <div class="col-lg-8 text-center text-muted">
+            <h6>BMS Institute of Technology</h6>
+            <p class="mb-0">Bull Temple Road, Basavanagudi, Bangalore - 560019</p>
+            <p class="mb-0">
+                <i class="fas fa-phone me-1"></i> +91-80-26605002 | 
+                <i class="fas fa-envelope me-1"></i> info@bmsit.in
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Forgot Password Modal -->
+<div class="modal fade" id="forgotPasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Password Recovery</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted">For password recovery, please contact your system administrator.</p>
+                <div class="alert alert-info">
+                    <h6><i class="fas fa-info-circle me-2"></i>Contact Information</h6>
+                    <p class="mb-1"><strong>IT Support:</strong> it-support@bmsit.in</p>
+                    <p class="mb-1"><strong>HR Department:</strong> hr@bmsit.in</p>
+                    <p class="mb-0"><strong>Phone:</strong> +91-80-26605002 (Ext: 101)</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Login type toggle
+    const teacherRadio = document.getElementById('teacher');
+    const adminRadio = document.getElementById('admin');
+    const teacherFields = document.getElementById('teacherFields');
+    const adminFields = document.getElementById('adminFields');
+    const emailInput = document.getElementById('email');
+    const usernameInput = document.getElementById('username');
+    
+    function toggleLoginType() {
+        if (teacherRadio.checked) {
+            teacherFields.style.display = 'block';
+            adminFields.style.display = 'none';
+            emailInput.required = true;
+            usernameInput.required = false;
+        } else {
+            teacherFields.style.display = 'none';
+            adminFields.style.display = 'block';
+            emailInput.required = false;
+            usernameInput.required = true;
+        }
+    }
+    
+    teacherRadio.addEventListener('change', toggleLoginType);
+    adminRadio.addEventListener('change', toggleLoginType);
+    
+    // Password toggle
+    const passwordInput = document.getElementById('password');
+    const togglePassword = document.getElementById('togglePassword');
+    
+    togglePassword.addEventListener('click', function() {
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+        
+        const icon = togglePassword.querySelector('i');
+        if (type === 'password') {
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        } else {
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        }
+    });
+    
+    // Form validation
+    const form = document.getElementById('loginForm');
+    form.addEventListener('submit', function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        
+        if (form.checkValidity()) {
+            handleLogin();
+        }
+        
+        form.classList.add('was-validated');
+    });
+    
+    // Check for saved credentials
+    checkSavedCredentials();
+});
+
+function checkSavedCredentials() {
+    const savedEmail = localStorage.getItem('rememberedEmail');
+    const savedUsername = localStorage.getItem('rememberedUsername');
+    const savedType = localStorage.getItem('rememberedType');
+    
+    if (savedType) {
+        if (savedType === 'teacher' && savedEmail) {
+            document.getElementById('teacher').checked = true;
+            document.getElementById('email').value = savedEmail;
+            document.getElementById('rememberMe').checked = true;
+        } else if (savedType === 'admin' && savedUsername) {
+            document.getElementById('admin').checked = true;
+            document.getElementById('username').value = savedUsername;
+            document.getElementById('rememberMe').checked = true;
+            // Toggle to admin fields
+            document.getElementById('teacherFields').style.display = 'none';
+            document.getElementById('adminFields').style.display = 'block';
+            document.getElementById('email').required = false;
+            document.getElementById('username').required = true;
+        }
+    }
+}
+
+async function handleLogin() {
+    const form = document.getElementById('loginForm');
+    const formData = new FormData(form);
+    const loginType = formData.get('type');
+    const rememberMe = formData.get('remember_me');
+    
+    const credentials = {
+        type: loginType
+    };
+    
+    if (loginType === 'teacher') {
+        credentials.email = formData.get('email');
+    } else {
+        credentials.username = formData.get('username');
+    }
+    
+    credentials.password = formData.get('password');
+    
+    try {
+        showLoading(form);
+        
+        const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(credentials)
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Store tokens
+            localStorage.setItem('authToken', data.data.access_token);
+            localStorage.setItem('refreshToken', data.data.refresh_token);
+            
+            // Handle remember me
+            if (rememberMe) {
+                localStorage.setItem('rememberedType', loginType);
+                if (loginType === 'teacher') {
+                    localStorage.setItem('rememberedEmail', credentials.email);
+                } else {
+                    localStorage.setItem('rememberedUsername', credentials.username);
+                }
+            } else {
+                localStorage.removeItem('rememberedType');
+                localStorage.removeItem('rememberedEmail');
+                localStorage.removeItem('rememberedUsername');
+            }
+            
+            // Show success message
+            showAlert('Login successful! Redirecting...', 'success');
+            
+            // Redirect based on user type
+            setTimeout(() => {
+                if (data.data.user.user_type === 'TEACHER') {
+                    window.location.href = '/teacher/dashboard';
+                } else {
+                    window.location.href = '/admin/dashboard';
+                }
+            }, 1500);
+            
+        } else {
+            showAlert(data.error?.message || 'Login failed. Please check your credentials.', 'danger');
+        }
+        
+    } catch (error) {
+        console.error('Login error:', error);
+        showAlert('Login failed. Please check your internet connection and try again.', 'danger');
+    } finally {
+        hideLoading(form);
+    }
+}
+
+function showForgotPassword() {
+    const modal = new bootstrap.Modal(document.getElementById('forgotPasswordModal'));
+    modal.show();
+}
+
+function showAlert(message, type = 'info') {
+    // Create alert element
+    const alertEl = document.createElement('div');
+    alertEl.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertEl.style.cssText = 'top: 20px; right: 20px; z-index: 1050; max-width: 400px;';
+    alertEl.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alertEl);
+    
+    // Auto dismiss after 5 seconds
+    setTimeout(() => {
+        if (alertEl.parentNode) {
+            alertEl.remove();
+        }
+    }, 5000);
+}
+</script>
+{% endblock %}

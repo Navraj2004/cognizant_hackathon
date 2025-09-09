@@ -1,0 +1,559 @@
+{% extends "base.html" %}
+
+{% block title %}My Salary Details - BMSIT Banking System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/teacher/dashboard">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Salary Details</li>
+                </ol>
+            </nav>
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">My Salary Details</h1>
+                    <p class="text-muted mb-0">View your salary structure and transaction history</p>
+                </div>
+                <div>
+                    <a href="/teacher/dashboard" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Salary Summary -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-money-bill-wave fa-2x text-success mb-2"></i>
+                    <h6>Current Month</h6>
+                    <h4 id="currentMonthSalary">Loading...</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-calendar-year fa-2x text-info mb-2"></i>
+                    <h6>This Year Total</h6>
+                    <h4 id="yearTotal">Loading...</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-chart-line fa-2x text-warning mb-2"></i>
+                    <h6>Average Monthly</h6>
+                    <h4 id="averageMonthly">Loading...</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-receipt fa-2x text-primary mb-2"></i>
+                    <h6>Total Payments</h6>
+                    <h4 id="totalPayments">Loading...</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Salary Structure -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-list-ul me-2"></i>Current Salary Structure</h5>
+                </div>
+                <div class="card-body">
+                    <div id="salaryStructure">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Salary Breakdown</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="salaryChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transaction History -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>Salary Transaction History</h5>
+                    <div>
+                        <select id="yearFilter" class="form-select form-select-sm" style="width: auto;">
+                            <!-- Populated by JavaScript -->
+                        </select>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="transactionHistory">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Transaction Detail Modal -->
+<div class="modal fade" id="transactionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Transaction Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="transactionDetails">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let salaryChart;
+let currentSalarySummary;
+let currentYear = new Date().getFullYear();
+
+document.addEventListener('DOMContentLoaded', function() {
+    checkTeacherAuth().then(user => {
+        if (user) {
+            initializePage();
+        }
+    });
+});
+
+async function initializePage() {
+    populateYearFilter();
+    await loadSalarySummary();
+    await loadSalaryStructure();
+    await loadTransactionHistory();
+}
+
+function populateYearFilter() {
+    const select = document.getElementById('yearFilter');
+    const currentYear = new Date().getFullYear();
+    
+    // Add years from current year back to 5 years ago
+    for (let year = currentYear; year >= currentYear - 5; year--) {
+        const option = document.createElement('option');
+        option.value = year;
+        option.textContent = year;
+        if (year === currentYear) option.selected = true;
+        select.appendChild(option);
+    }
+    
+    select.addEventListener('change', function() {
+        currentYear = parseInt(this.value);
+        loadSalarySummary();
+        loadTransactionHistory();
+    });
+}
+
+async function loadSalarySummary() {
+    try {
+        const response = await apiCall(`/salary/my-summary?year=${currentYear}`, 'GET', null, true);
+        
+        if (response.success) {
+            currentSalarySummary = response.data;
+            displaySalarySummary(currentSalarySummary);
+        } else {
+            displayNoSalaryData();
+        }
+    } catch (error) {
+        console.error('Error loading salary summary:', error);
+        displaySalaryError('Failed to load salary summary');
+    }
+}
+
+function displaySalarySummary(summary) {
+    const currentMonth = new Date().getMonth() + 1;
+    const currentMonthData = summary.months?.find(m => m.salary_month === currentMonth);
+    
+    document.getElementById('currentMonthSalary').textContent = 
+        currentMonthData ? currentMonthData.net_amount_formatted : 'Not Processed';
+    
+    document.getElementById('yearTotal').textContent = 
+        summary.total_net_formatted || '₹0';
+    
+    const averageMonthly = summary.months && summary.months.length > 0 
+        ? summary.total_net_amount / summary.months.length 
+        : 0;
+    document.getElementById('averageMonthly').textContent = 
+        '₹' + averageMonthly.toLocaleString('en-IN');
+    
+    document.getElementById('totalPayments').textContent = 
+        summary.total_transactions || 0;
+}
+
+function displayNoSalaryData() {
+    document.getElementById('currentMonthSalary').textContent = 'Not Processed';
+    document.getElementById('yearTotal').textContent = '₹0';
+    document.getElementById('averageMonthly').textContent = '₹0';
+    document.getElementById('totalPayments').textContent = '0';
+}
+
+function displaySalaryError(message) {
+    document.getElementById('currentMonthSalary').textContent = 'Error';
+    document.getElementById('yearTotal').textContent = 'Error';
+    document.getElementById('averageMonthly').textContent = 'Error';
+    document.getElementById('totalPayments').textContent = 'Error';
+}
+
+async function loadSalaryStructure() {
+    try {
+        const response = await apiCall('/salary/my-structure', 'GET', null, true);
+        
+        if (response.success) {
+            displaySalaryStructure(response.data);
+            createSalaryChart(response.data);
+        } else {
+            displayNoSalaryStructure();
+        }
+    } catch (error) {
+        console.error('Error loading salary structure:', error);
+        displaySalaryStructureError();
+    }
+}
+
+function displaySalaryStructure(structure) {
+    const container = document.getElementById('salaryStructure');
+    
+    const html = `
+        <table class="table table-sm">
+            <tbody>
+                <tr>
+                    <td><strong>Basic Salary</strong></td>
+                    <td class="text-end">₹${structure.basic_salary?.toLocaleString('en-IN') || 0}</td>
+                </tr>
+                <tr>
+                    <td>HRA</td>
+                    <td class="text-end">₹${structure.hra?.toLocaleString('en-IN') || 0}</td>
+                </tr>
+                <tr>
+                    <td>DA</td>
+                    <td class="text-end">₹${structure.da?.toLocaleString('en-IN') || 0}</td>
+                </tr>
+                <tr>
+                    <td>TA</td>
+                    <td class="text-end">₹${structure.ta?.toLocaleString('en-IN') || 0}</td>
+                </tr>
+                <tr>
+                    <td>Special Allowance</td>
+                    <td class="text-end">₹${structure.special_allowance?.toLocaleString('en-IN') || 0}</td>
+                </tr>
+                <tr class="table-secondary">
+                    <td><strong>Gross Salary</strong></td>
+                    <td class="text-end"><strong>₹${structure.gross_salary?.toLocaleString('en-IN') || 0}</strong></td>
+                </tr>
+                <tr class="text-danger">
+                    <td>PF Contribution</td>
+                    <td class="text-end">-₹${structure.pf_contribution?.toLocaleString('en-IN') || 0}</td>
+                </tr>
+                <tr class="text-danger">
+                    <td>Professional Tax</td>
+                    <td class="text-end">-₹${structure.professional_tax?.toLocaleString('en-IN') || 0}</td>
+                </tr>
+                <tr class="text-danger">
+                    <td>TDS</td>
+                    <td class="text-end">-₹${structure.tds?.toLocaleString('en-IN') || 0}</td>
+                </tr>
+                <tr class="table-success">
+                    <td><strong>Net Salary</strong></td>
+                    <td class="text-end"><strong>₹${structure.net_salary?.toLocaleString('en-IN') || 0}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="text-muted small">
+            Effective from: ${structure.effective_from || 'Not set'}
+        </div>
+    `;
+    
+    container.innerHTML = html;
+}
+
+function displayNoSalaryStructure() {
+    const container = document.getElementById('salaryStructure');
+    container.innerHTML = `
+        <div class="text-center py-4">
+            <i class="fas fa-info-circle fa-2x text-muted mb-2"></i>
+            <p class="text-muted">No salary structure defined yet.</p>
+        </div>
+    `;
+}
+
+function displaySalaryStructureError() {
+    const container = document.getElementById('salaryStructure');
+    container.innerHTML = `
+        <div class="text-center py-4">
+            <i class="fas fa-exclamation-triangle fa-2x text-danger mb-2"></i>
+            <p class="text-danger">Failed to load salary structure.</p>
+        </div>
+    `;
+}
+
+function createSalaryChart(structure) {
+    const ctx = document.getElementById('salaryChart').getContext('2d');
+    
+    // Destroy existing chart if it exists
+    if (salaryChart) {
+        salaryChart.destroy();
+    }
+    
+    const data = {
+        labels: ['Basic Salary', 'HRA', 'DA', 'TA', 'Special Allowance', 'Deductions'],
+        datasets: [{
+            data: [
+                structure.basic_salary || 0,
+                structure.hra || 0,
+                structure.da || 0,
+                structure.ta || 0,
+                structure.special_allowance || 0,
+                (structure.pf_contribution || 0) + (structure.professional_tax || 0) + (structure.tds || 0)
+            ],
+            backgroundColor: [
+                '#36a2eb',
+                '#4bc0c0',
+                '#ff9f40',
+                '#ff6384',
+                '#9966ff',
+                '#ff6b6b'
+            ]
+        }]
+    };
+    
+    salaryChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: data,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        boxWidth: 12
+                    }
+                }
+            }
+        }
+    });
+}
+
+async function loadTransactionHistory() {
+    try {
+        const response = await apiCall(`/salary/my-transactions?year=${currentYear}&per_page=50`, 'GET', null, true);
+        
+        if (response.success) {
+            displayTransactionHistory(response.data.items || []);
+        } else {
+            displayNoTransactions();
+        }
+    } catch (error) {
+        console.error('Error loading transaction history:', error);
+        displayTransactionError();
+    }
+}
+
+function displayTransactionHistory(transactions) {
+    const container = document.getElementById('transactionHistory');
+    
+    if (!transactions || transactions.length === 0) {
+        displayNoTransactions();
+        return;
+    }
+    
+    let html = `
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Month/Year</th>
+                        <th>Gross Amount</th>
+                        <th>Deductions</th>
+                        <th>Net Amount</th>
+                        <th>Status</th>
+                        <th>Payment Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    transactions.forEach(transaction => {
+        const statusClass = getStatusClass(transaction.payment_status);
+        const monthName = getMonthName(transaction.salary_month);
+        
+        html += `
+            <tr>
+                <td>${monthName} ${transaction.salary_year}</td>
+                <td>₹${transaction.gross_amount?.toLocaleString('en-IN') || 0}</td>
+                <td>₹${transaction.total_deductions?.toLocaleString('en-IN') || 0}</td>
+                <td><strong>₹${transaction.net_amount?.toLocaleString('en-IN') || 0}</strong></td>
+                <td><span class="badge bg-${statusClass}">${transaction.payment_status}</span></td>
+                <td>${transaction.payment_date || 'Pending'}</td>
+                <td>
+                    <button class="btn btn-outline-primary btn-sm" onclick="viewTransactionDetails('${transaction.transaction_id}')">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+    
+    html += `
+                </tbody>
+            </table>
+        </div>
+    `;
+    
+    container.innerHTML = html;
+}
+
+function displayNoTransactions() {
+    const container = document.getElementById('transactionHistory');
+    container.innerHTML = `
+        <div class="text-center py-4">
+            <i class="fas fa-receipt fa-3x text-muted mb-3"></i>
+            <h5>No Salary Transactions</h5>
+            <p class="text-muted">No salary transactions found for the selected year.</p>
+        </div>
+    `;
+}
+
+function displayTransactionError() {
+    const container = document.getElementById('transactionHistory');
+    container.innerHTML = `
+        <div class="text-center py-4">
+            <i class="fas fa-exclamation-triangle fa-3x text-danger mb-3"></i>
+            <h5>Error Loading Transactions</h5>
+            <p class="text-danger">Failed to load transaction history.</p>
+        </div>
+    `;
+}
+
+function getStatusClass(status) {
+    switch (status) {
+        case 'SUCCESS': return 'success';
+        case 'PENDING': return 'warning';
+        case 'PROCESSING': return 'info';
+        case 'FAILED': return 'danger';
+        default: return 'secondary';
+    }
+}
+
+function getMonthName(month) {
+    const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    return months[month - 1] || '';
+}
+
+async function viewTransactionDetails(transactionId) {
+    try {
+        const response = await apiCall(`/salary/my-transactions?per_page=100`, 'GET', null, true);
+        
+        if (response.success) {
+            const transaction = response.data.items.find(t => t.transaction_id === transactionId);
+            if (transaction) {
+                displayTransactionDetailsModal(transaction);
+            } else {
+                alert('Transaction details not found');
+            }
+        } else {
+            alert('Failed to load transaction details');
+        }
+    } catch (error) {
+        console.error('Error loading transaction details:', error);
+        alert('Failed to load transaction details');
+    }
+}
+
+function displayTransactionDetailsModal(transaction) {
+    const container = document.getElementById('transactionDetails');
+    const statusClass = getStatusClass(transaction.payment_status);
+    
+    const html = `
+        <div class="row">
+            <div class="col-md-6">
+                <h6>Transaction Information</h6>
+                <table class="table table-sm">
+                    <tr><td><strong>Transaction ID:</strong></td><td>${transaction.transaction_id}</td></tr>
+                    <tr><td><strong>Month/Year:</strong></td><td>${getMonthName(transaction.salary_month)} ${transaction.salary_year}</td></tr>
+                    <tr><td><strong>Status:</strong></td><td><span class="badge bg-${statusClass}">${transaction.payment_status}</span></td></tr>
+                    <tr><td><strong>Payment Mode:</strong></td><td>${transaction.payment_mode || 'NEFT'}</td></tr>
+                    <tr><td><strong>Payment Date:</strong></td><td>${transaction.payment_date || 'Pending'}</td></tr>
+                    <tr><td><strong>Processed Date:</strong></td><td>${transaction.processed_at || 'Pending'}</td></tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <h6>Amount Breakdown</h6>
+                <table class="table table-sm">
+                    <tr><td>Basic Salary:</td><td class="text-end">₹${transaction.basic_salary?.toLocaleString('en-IN') || 0}</td></tr>
+                    <tr><td>HRA:</td><td class="text-end">₹${transaction.hra?.toLocaleString('en-IN') || 0}</td></tr>
+                    <tr><td>DA:</td><td class="text-end">₹${transaction.da?.toLocaleString('en-IN') || 0}</td></tr>
+                    <tr><td>TA:</td><td class="text-end">₹${transaction.ta?.toLocaleString('en-IN') || 0}</td></tr>
+                    <tr><td>Special Allowance:</td><td class="text-end">₹${transaction.special_allowance?.toLocaleString('en-IN') || 0}</td></tr>
+                    <tr class="table-secondary"><td><strong>Gross Amount:</strong></td><td class="text-end"><strong>₹${transaction.gross_amount?.toLocaleString('en-IN') || 0}</strong></td></tr>
+                    <tr class="text-danger"><td>PF Contribution:</td><td class="text-end">-₹${transaction.pf_contribution?.toLocaleString('en-IN') || 0}</td></tr>
+                    <tr class="text-danger"><td>Professional Tax:</td><td class="text-end">-₹${transaction.professional_tax?.toLocaleString('en-IN') || 0}</td></tr>
+                    <tr class="text-danger"><td>TDS:</td><td class="text-end">-₹${transaction.tds?.toLocaleString('en-IN') || 0}</td></tr>
+                    <tr class="table-success"><td><strong>Net Amount:</strong></td><td class="text-end"><strong>₹${transaction.net_amount?.toLocaleString('en-IN') || 0}</strong></td></tr>
+                </table>
+            </div>
+        </div>
+        
+        ${transaction.remarks ? `
+        <div class="row mt-3">
+            <div class="col-12">
+                <h6>Remarks</h6>
+                <div class="alert alert-info">${transaction.remarks}</div>
+            </div>
+        </div>` : ''}
+    `;
+    
+    container.innerHTML = html;
+    
+    const modal = new bootstrap.Modal(document.getElementById('transactionModal'));
+    modal.show();
+}
+</script>
+{% endblock %}

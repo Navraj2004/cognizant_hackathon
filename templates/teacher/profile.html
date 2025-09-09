@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - BMSIT Banking System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/teacher/dashboard">Dashboard</a></li>
+                    <li class="breadcrumb-item active">My Profile</li>
+                </ol>
+            </nav>
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">My Profile</h1>
+                    <p class="text-muted mb-0">View and update your personal information</p>
+                </div>
+                <div>
+                    <a href="/teacher/dashboard" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Information -->
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-user me-2"></i>Personal Information</h5>
+                </div>
+                <div class="card-body">
+                    <form id="profileForm" class="needs-validation" novalidate>
+                        <div class="row">
+                            <!-- Personal Information -->
+                            <div class="col-md-6 mb-3">
+                                <label for="firstName" class="form-label">First Name</label>
+                                <input type="text" class="form-control" id="firstName" name="first_name" readonly>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="lastName" class="form-label">Last Name</label>
+                                <input type="text" class="form-control" id="lastName" name="last_name" readonly>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="email" class="form-label">Email Address</label>
+                                <input type="email" class="form-control" id="email" name="email" readonly>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="phone" class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" id="phone" name="phone">
+                                <div class="invalid-feedback">Please provide a valid 10-digit phone number.</div>
+                            </div>
+                            
+                            <!-- Employment Information -->
+                            <div class="col-md-6 mb-3">
+                                <label for="employeeCode" class="form-label">Employee Code</label>
+                                <input type="text" class="form-control" id="employeeCode" name="employee_code" readonly>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="department" class="form-label">Department</label>
+                                <input type="text" class="form-control" id="department" name="department" readonly>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="designation" class="form-label">Designation</label>
+                                <input type="text" class="form-control" id="designation" name="designation" readonly>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="dateOfJoining" class="form-label">Date of Joining</label>
+                                <input type="date" class="form-control" id="dateOfJoining" name="date_of_joining" readonly>
+                            </div>
+                            
+                            <!-- Identity Information (Read-only) -->
+                            <div class="col-md-6 mb-3">
+                                <label for="pan" class="form-label">PAN Number</label>
+                                <input type="text" class="form-control" id="pan" name="pan" readonly>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="aadhaar" class="form-label">Aadhaar Number</label>
+                                <input type="text" class="form-control" id="aadhaar" name="aadhaar" readonly>
+                            </div>
+                        </div>
+                        
+                        <!-- Banking Details Section -->
+                        <hr class="my-4">
+                        <h5 class="mb-3"><i class="fas fa-university me-2"></i>Banking Details</h5>
+                        <div class="row" id="bankingSection" style="display: none;">
+                            <div class="col-md-6 mb-3">
+                                <label for="bankName" class="form-label">Bank Name</label>
+                                <input type="text" class="form-control" id="bankName" name="bank_name" readonly>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="accountNumber" class="form-label">Account Number</label>
+                                <input type="text" class="form-control" id="accountNumber" name="account_number" readonly>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="ifscCode" class="form-label">IFSC Code</label>
+                                <input type="text" class="form-control" id="ifscCode" name="ifsc_code" readonly>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="branchName" class="form-label">Branch Name</label>
+                                <input type="text" class="form-control" id="branchName" name="branch_name" readonly>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="accountType" class="form-label">Account Type</label>
+                                <input type="text" class="form-control" id="accountType" name="account_type" readonly>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="upiId" class="form-label">UPI ID</label>
+                                <input type="text" class="form-control" id="upiId" name="upi_id" readonly>
+                            </div>
+                            
+                            <div class="col-12 mb-3">
+                                <div class="alert alert-info">
+                                    <strong>Status:</strong> <span id="bankingStatus"></span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="noBankingDetails" class="alert alert-warning" style="display: none;">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            No banking details found. Please add your banking information through the admin.
+                        </div>
+                        </div>
+                        
+                        <!-- Action Buttons -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="button" class="btn btn-warning me-md-2" onclick="showChangePasswordModal()">
+                                <i class="fas fa-key me-2"></i>Change Password
+                            </button>
+                            <button type="button" class="btn btn-secondary me-md-2" id="editBtn" onclick="toggleEdit()">
+                                <i class="fas fa-edit me-2"></i>Edit Profile
+                            </button>
+                            <button type="submit" class="btn btn-success" id="saveBtn" style="display: none;">
+                                <i class="fas fa-save me-2"></i>Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal fade" id="changePasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Change Password</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="changePasswordForm">
+                    <div class="mb-3">
+                        <label for="oldPassword" class="form-label">Current Password</label>
+                        <input type="password" class="form-control" id="oldPassword" name="old_password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="newPassword" class="form-label">New Password</label>
+                        <input type="password" class="form-control" id="newPassword" name="new_password" minlength="8" required>
+                        <div class="form-text">Password must be at least 8 characters long.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="confirmPassword" class="form-label">Confirm New Password</label>
+                        <input type="password" class="form-control" id="confirmPassword" name="confirm_password" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="changePassword()">Change Password</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="position-fixed top-0 start-0 w-100 h-100 d-none" style="background: rgba(0,0,0,0.5); z-index: 9999;">
+    <div class="d-flex justify-content-center align-items-center h-100">
+        <div class="spinner-border text-light" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let isEditMode = false;
+
+document.addEventListener('DOMContentLoaded', function() {
+    checkTeacherAuth().then(user => {
+        if (user) {
+            loadProfile();
+        }
+    });
+});
+
+async function loadProfile() {
+    try {
+        showLoading(true);
+        const response = await apiCall('/teachers/profile', 'GET', null, true);
+        
+        if (response.success) {
+            populateForm(response.data);
+            loadBankingDetails();
+        } else {
+            throw new Error(response.error?.message || 'Failed to load profile');
+        }
+    } catch (error) {
+        console.error('Error loading profile:', error);
+        alert('Failed to load profile: ' + error.message);
+    } finally {
+        showLoading(false);
+    }
+}
+
+async function loadBankingDetails() {
+    try {
+        const token = localStorage.getItem('authToken');
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const teacherId = payload.user_id;
+        
+        const response = await apiCall(`/banking/${teacherId}`, 'GET', null, true);
+        
+        if (response.success && response.data) {
+            populateBankingForm(response.data);
+            document.getElementById('bankingSection').style.display = 'block';
+        } else {
+            document.getElementById('noBankingDetails').style.display = 'block';
+        }
+    } catch (error) {
+        console.error('Error loading banking details:', error);
+        document.getElementById('noBankingDetails').style.display = 'block';
+    }
+}
+
+function populateBankingForm(data) {
+    document.getElementById('bankName').value = data.bank_name || '';
+    document.getElementById('accountNumber').value = data.account_number || '';
+    document.getElementById('ifscCode').value = data.ifsc_code || '';
+    document.getElementById('branchName').value = data.branch_name || '';
+    document.getElementById('accountType').value = data.account_type || '';
+    document.getElementById('upiId').value = data.upi_id || '';
+    
+    // Set status with appropriate styling
+    const statusElement = document.getElementById('bankingStatus');
+    const status = data.status || 'pending';
+    statusElement.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+    
+    const alertDiv = statusElement.closest('.alert');
+    alertDiv.className = 'alert ' + (status === 'approved' ? 'alert-success' : 
+                                    status === 'rejected' ? 'alert-danger' : 'alert-warning');
+}
+
+function populateForm(data) {
+    document.getElementById('firstName').value = data.first_name || '';
+    document.getElementById('lastName').value = data.last_name || '';
+    document.getElementById('email').value = data.email || '';
+    document.getElementById('phone').value = data.phone || '';
+    document.getElementById('employeeCode').value = data.employee_code || '';
+    document.getElementById('department').value = data.department || '';
+    document.getElementById('designation').value = data.designation || '';
+    document.getElementById('dateOfJoining').value = data.date_of_joining || '';
+    document.getElementById('pan').value = data.pan || '';
+    document.getElementById('aadhaar').value = data.aadhaar || '';
+}
+
+function maskSensitiveData(data) {
+    if (data && data.length > 4) {
+        return 'XXXX-XXXX-' + data.slice(-4);
+    }
+    return data;
+}
+
+function toggleEdit() {
+    isEditMode = !isEditMode;
+    const editableFields = ['phone'];
+    const editBtn = document.getElementById('editBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    
+    if (isEditMode) {
+        editableFields.forEach(field => {
+            document.getElementById(field).removeAttribute('readonly');
+        });
+        editBtn.style.display = 'none';
+        saveBtn.style.display = 'inline-block';
+    } else {
+        editableFields.forEach(field => {
+            document.getElementById(field).setAttribute('readonly', true);
+        });
+        editBtn.style.display = 'inline-block';
+        saveBtn.style.display = 'none';
+    }
+}
+
+async function saveProfile() {
+    try {
+        const form = document.getElementById('profileForm');
+        if (!form.checkValidity()) {
+            form.classList.add('was-validated');
+            return;
+        }
+
+        const formData = new FormData(form);
+        const profileData = {};
+        
+        // Only send editable fields
+        profileData.phone = formData.get('phone');
+
+        showLoading(true);
+        const response = await apiCall('/teachers/profile', 'PUT', profileData, true);
+        
+        if (response.success) {
+            alert('Profile updated successfully!');
+            toggleEdit(); // Exit edit mode
+        } else {
+            throw new Error(response.error?.message || 'Failed to update profile');
+        }
+    } catch (error) {
+        console.error('Error saving profile:', error);
+        alert('Failed to update profile: ' + error.message);
+    } finally {
+        showLoading(false);
+    }
+}
+
+function showChangePasswordModal() {
+    const modal = new bootstrap.Modal(document.getElementById('changePasswordModal'));
+    modal.show();
+}
+
+async function changePassword() {
+    try {
+        const form = document.getElementById('changePasswordForm');
+        const formData = new FormData(form);
+        
+        const oldPassword = formData.get('old_password');
+        const newPassword = formData.get('new_password');
+        const confirmPassword = formData.get('confirm_password');
+        
+        if (!oldPassword || !newPassword || !confirmPassword) {
+            alert('All fields are required');
+            return;
+        }
+        
+        if (newPassword !== confirmPassword) {
+            alert('New passwords do not match');
+            return;
+        }
+        
+        if (newPassword.length < 8) {
+            alert('Password must be at least 8 characters long');
+            return;
+        }
+
+        showLoading(true);
+        
+        // Get current user ID from token
+        const token = localStorage.getItem('authToken');
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const teacherId = payload.user_id;
+        
+        const response = await apiCall(`/teachers/${teacherId}/password`, 'PUT', {
+            old_password: oldPassword,
+            new_password: newPassword
+        }, true);
+        
+        if (response.success) {
+            alert('Password changed successfully!');
+            const modal = bootstrap.Modal.getInstance(document.getElementById('changePasswordModal'));
+            modal.hide();
+            form.reset();
+        } else {
+            throw new Error(response.error?.message || 'Failed to change password');
+        }
+    } catch (error) {
+        console.error('Error changing password:', error);
+        alert('Failed to change password: ' + error.message);
+    } finally {
+        showLoading(false);
+    }
+}
+
+function showLoading(show) {
+    const overlay = document.getElementById('loadingOverlay');
+    if (show) {
+        overlay.classList.remove('d-none');
+    } else {
+        overlay.classList.add('d-none');
+    }
+}
+
+// Form submission handler
+document.getElementById('profileForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    if (isEditMode) {
+        saveProfile();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,639 @@
+{% extends "base.html" %}
+
+{% block title %}Banking Verification - BMSIT Banking System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/admin/dashboard">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Banking Verification</li>
+                </ol>
+            </nav>
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">Banking Details Verification</h1>
+                    <p class="text-muted mb-0">Review and verify teacher banking information</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-1" id="pendingCount">0</h4>
+                            <p class="mb-0">Pending Verification</p>
+                        </div>
+                        <div>
+                            <i class="fas fa-clock fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-1" id="verifiedCount">0</h4>
+                            <p class="mb-0">Verified Today</p>
+                        </div>
+                        <div>
+                            <i class="fas fa-check-circle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-1" id="rejectedCount">0</h4>
+                            <p class="mb-0">Rejected</p>
+                        </div>
+                        <div>
+                            <i class="fas fa-times-circle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-1" id="totalBanking">0</h4>
+                            <p class="mb-0">Total Submissions</p>
+                        </div>
+                        <div>
+                            <i class="fas fa-university fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Status Filter</label>
+                            <select class="form-select" id="statusFilter">
+                                <option value="pending">Pending Verification</option>
+                                <option value="verified">Verified</option>
+                                <option value="rejected">Rejected</option>
+                                <option value="all">All Status</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Bank Name</label>
+                            <input type="text" class="form-control" id="bankFilter" placeholder="Filter by bank name">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Department</label>
+                            <select class="form-select" id="departmentFilter">
+                                <option value="">All Departments</option>
+                                <option value="Computer Science and Engineering">Computer Science and Engineering</option>
+                                <option value="Electronics and Communication Engineering">Electronics and Communication Engineering</option>
+                                <option value="Mechanical Engineering">Mechanical Engineering</option>
+                                <option value="Civil Engineering">Civil Engineering</option>
+                                <option value="Information Science and Engineering">Information Science and Engineering</option>
+                                <option value="Electrical and Electronics Engineering">Electrical and Electronics Engineering</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Search</label>
+                            <input type="text" class="form-control" id="searchFilter" placeholder="Search teacher name">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Banking Details List -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Banking Details for Verification</h5>
+                </div>
+                <div class="card-body">
+                    <div id="bankingDetailsContainer">
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Loading banking details...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Banking Details Modal -->
+<div class="modal fade" id="bankingDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Banking Details Verification</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="modalContent">
+                    <!-- Content will be loaded dynamically -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-danger" onclick="rejectBankingDetails()">
+                    <i class="fas fa-times me-2"></i>Reject
+                </button>
+                <button type="button" class="btn btn-success" onclick="approveBankingDetails()">
+                    <i class="fas fa-check me-2"></i>Approve
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rejection Modal -->
+<div class="modal fade" id="rejectionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Reject Banking Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="rejectionReason" class="form-label">Reason for Rejection <span class="text-danger">*</span></label>
+                    <select class="form-select" id="rejectionReason" required>
+                        <option value="">Select reason</option>
+                        <option value="Invalid account number">Invalid account number</option>
+                        <option value="Invalid IFSC code">Invalid IFSC code</option>
+                        <option value="Bank name mismatch">Bank name mismatch</option>
+                        <option value="Account holder name mismatch">Account holder name mismatch</option>
+                        <option value="Incomplete information">Incomplete information</option>
+                        <option value="Document verification failed">Document verification failed</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="mb-3" id="customReasonGroup" style="display: none;">
+                    <label for="customReason" class="form-label">Custom Reason</label>
+                    <textarea class="form-control" id="customReason" rows="3" placeholder="Please specify the reason"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label for="rejectionComments" class="form-label">Additional Comments</label>
+                    <textarea class="form-control" id="rejectionComments" rows="3" placeholder="Any additional comments for the teacher"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" onclick="confirmRejection()">
+                    <i class="fas fa-times me-2"></i>Confirm Rejection
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let bankingData = [];
+let currentBankingId = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Check admin authentication and update navigation
+    checkAdminAuth().then(user => {
+        if (user) {
+            loadBankingData();
+            setupEventListeners();
+        }
+    });
+});
+
+function setupEventListeners() {
+    document.getElementById('statusFilter').addEventListener('change', loadBankingData);
+    document.getElementById('bankFilter').addEventListener('input', filterBankingDetails);
+    document.getElementById('departmentFilter').addEventListener('change', filterBankingDetails);
+    document.getElementById('searchFilter').addEventListener('input', filterBankingDetails);
+    
+    // Rejection reason change
+    document.getElementById('rejectionReason').addEventListener('change', function() {
+        const customGroup = document.getElementById('customReasonGroup');
+        customGroup.style.display = this.value === 'Other' ? 'block' : 'none';
+    });
+}
+
+async function loadBankingData() {
+    try {
+        const token = localStorage.getItem('authToken');
+        
+        // Get current status filter
+        const statusFilter = document.getElementById('statusFilter').value;
+        const endpoint = statusFilter === 'all' 
+            ? '/api/admin/banking/pending?status=all'
+            : `/api/admin/banking/pending?status=${statusFilter}`;
+            
+        const response = await fetch(endpoint, {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            bankingData = data.data.items || [];
+            
+            // Load all data for statistics
+            await loadAllBankingStats();
+            displayBankingDetails(bankingData);
+        } else {
+            displayError('Failed to load banking details');
+        }
+    } catch (error) {
+        console.error('Error loading banking data:', error);
+        displayError('Error loading banking details');
+    }
+}
+
+async function loadAllBankingStats() {
+    try {
+        const token = localStorage.getItem('authToken');
+        
+        // Fetch all categories for accurate statistics
+        const [pendingRes, verifiedRes, rejectedRes] = await Promise.all([
+            fetch('/api/admin/banking/pending?status=pending', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            }),
+            fetch('/api/admin/banking/pending?status=verified', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            }),
+            fetch('/api/admin/banking/pending?status=rejected', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            })
+        ]);
+
+        const [pendingData, verifiedData, rejectedData] = await Promise.all([
+            pendingRes.json(),
+            verifiedRes.json(),
+            rejectedRes.json()
+        ]);
+
+        const pendingCount = pendingData.success ? (pendingData.data.items || []).length : 0;
+        const verifiedCount = verifiedData.success ? 
+            (verifiedData.data.items || []).filter(b => isToday(b.verified_at)).length : 0;
+        const rejectedCount = rejectedData.success ? (rejectedData.data.items || []).length : 0;
+        const totalCount = pendingCount + verifiedCount + rejectedCount;
+
+        document.getElementById('pendingCount').textContent = pendingCount;
+        document.getElementById('verifiedCount').textContent = verifiedCount;
+        document.getElementById('rejectedCount').textContent = rejectedCount;
+        document.getElementById('totalBanking').textContent = totalCount;
+        
+    } catch (error) {
+        console.error('Error loading banking stats:', error);
+    }
+}
+
+function updateStats() {
+    const pending = bankingData.filter(b => !b.is_verified && !b.verified_by).length;
+    const verified = bankingData.filter(b => b.is_verified && isToday(b.verified_at)).length;
+    const rejected = bankingData.filter(b => !b.is_verified && b.verified_by).length;
+    
+    document.getElementById('pendingCount').textContent = pending;
+    document.getElementById('verifiedCount').textContent = verified;
+    document.getElementById('rejectedCount').textContent = rejected;
+    document.getElementById('totalBanking').textContent = bankingData.length;
+}
+
+function isToday(dateString) {
+    if (!dateString) return false;
+    const today = new Date().toDateString();
+    const checkDate = new Date(dateString).toDateString();
+    return today === checkDate;
+}
+
+function displayBankingDetails(details) {
+    const container = document.getElementById('bankingDetailsContainer');
+    
+    if (details.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-5">
+                <i class="fas fa-university fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No banking details found</p>
+            </div>
+        `;
+        return;
+    }
+
+    let html = `
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Teacher</th>
+                        <th>Department</th>
+                        <th>Bank Name</th>
+                        <th>Account Number</th>
+                        <th>IFSC Code</th>
+                        <th>Status</th>
+                        <th>Submitted</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+
+    details.forEach(banking => {
+        let statusBadge = '<span class="badge bg-warning">Pending</span>';
+        if (banking.is_verified) {
+            statusBadge = '<span class="badge bg-success">Verified</span>';
+        } else if (!banking.is_verified && banking.verified_by) {
+            statusBadge = '<span class="badge bg-danger">Rejected</span>';
+        }
+
+        const maskedAccount = banking.account_number ? banking.account_number.replace(/(\d{4})\d*(\d{4})/, '$1****$2') : 'N/A';
+
+        const teacherName = `${banking.first_name || ''} ${banking.last_name || ''}`.trim();
+        html += `
+            <tr class="${!banking.is_verified && !banking.verified_by ? 'table-warning' : ''}">
+                <td>
+                    <div>
+                        <div class="fw-bold">${teacherName}</div>
+                        <small class="text-muted">${banking.employee_code || 'N/A'}</small>
+                    </div>
+                </td>
+                <td>${banking.department || 'N/A'}</td>
+                <td>${banking.bank_name || 'N/A'}</td>
+                <td>
+                    <span class="font-monospace">${maskedAccount}</span>
+                </td>
+                <td>
+                    <span class="font-monospace">${banking.ifsc_code || 'N/A'}</span>
+                </td>
+                <td>${statusBadge}</td>
+                <td>${formatDate(banking.created_at)}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="viewBankingDetails('${banking.id}')">
+                        <i class="fas fa-eye"></i> View
+                    </button>
+                    ${!banking.is_verified && !banking.verified_by 
+                        ? `<button class="btn btn-sm btn-outline-success ms-1" onclick="quickApprove('${banking.id}')">
+                               <i class="fas fa-check"></i>
+                           </button>`
+                        : ''
+                    }
+                </td>
+            </tr>
+        `;
+    });
+
+    html += '</tbody></table></div>';
+    container.innerHTML = html;
+}
+
+function filterBankingDetails() {
+    const status = document.getElementById('statusFilter').value;
+    const bank = document.getElementById('bankFilter').value.toLowerCase();
+    const department = document.getElementById('departmentFilter').value;
+    const search = document.getElementById('searchFilter').value.toLowerCase();
+
+    let filtered = bankingData.filter(banking => {
+        const matchStatus = !status || 
+            (status === 'pending' && !banking.is_verified && !banking.is_rejected) ||
+            (status === 'verified' && banking.is_verified) ||
+            (status === 'rejected' && banking.is_rejected);
+        
+        const matchBank = !bank || banking.bank_name.toLowerCase().includes(bank);
+        const matchDepartment = !department || banking.department === department;
+        const matchSearch = !search || banking.teacher_name.toLowerCase().includes(search);
+
+        return matchStatus && matchBank && matchDepartment && matchSearch;
+    });
+
+    displayBankingDetails(filtered);
+}
+
+async function viewBankingDetails(bankingId) {
+    currentBankingId = bankingId;
+    
+    // Always fetch fresh decrypted data from API for admin view
+    try {
+        const token = localStorage.getItem('authToken');
+        const response = await fetch(`/api/admin/banking/${bankingId}`, {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        const data = await response.json();
+        console.log('API Response:', data); // Debug log
+        
+        if (data.success) {
+            showBankingModal(data.data);
+        } else {
+            console.error('API Error:', data);
+            alert('Failed to load banking details: ' + (data.error || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error('Error loading banking details:', error);
+        alert('Error loading banking details: ' + error.message);
+    }
+}
+
+function showBankingModal(banking) {
+    const modalContent = document.getElementById('modalContent');
+    
+    console.log('Banking data for modal:', banking); // Debug log
+    
+    // Check if banking details are encrypted (showing as ****)
+    const isEncrypted = banking.bank_name === '****' || !banking.bank_name || banking.bank_name === 'N/A';
+    
+    modalContent.innerHTML = `
+        <div class="row">
+            <div class="col-md-6">
+                <h6 class="text-primary">Teacher Information</h6>
+                <table class="table table-sm">
+                    <tr><td><strong>Name:</strong></td><td>${(banking.first_name || '') + ' ' + (banking.last_name || '')}</td></tr>
+                    <tr><td><strong>Employee Code:</strong></td><td>${banking.employee_code || 'N/A'}</td></tr>
+                    <tr><td><strong>Department:</strong></td><td>${banking.department || 'N/A'}</td></tr>
+                    <tr><td><strong>Email:</strong></td><td>${banking.email || 'N/A'}</td></tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <h6 class="text-success">Banking Information</h6>
+                ${isEncrypted ? '<div class="alert alert-info"><i class="fas fa-info-circle me-2"></i>Admin decrypted view - Banking details should be visible below</div>' : '<div class="alert alert-success"><i class="fas fa-check-circle me-2"></i>Banking details decrypted successfully</div>'}
+                <table class="table table-sm">
+                    <tr><td><strong>Bank Name:</strong></td><td><strong>${banking.bank_name || 'Loading...'}</strong></td></tr>
+                    <tr><td><strong>Branch:</strong></td><td><strong>${banking.branch || 'Loading...'}</strong></td></tr>
+                    <tr><td><strong>Account Number:</strong></td><td class="font-monospace"><strong>${banking.account_number || 'Loading...'}</strong></td></tr>
+                    <tr><td><strong>IFSC Code:</strong></td><td class="font-monospace"><strong>${banking.ifsc_code || 'Loading...'}</strong></td></tr>
+                    <tr><td><strong>Account Type:</strong></td><td><strong>${banking.account_type || 'Loading...'}</strong></td></tr>
+                    <tr><td><strong>Account Holder:</strong></td><td><strong>${banking.account_holder_name || 'Loading...'}</strong></td></tr>
+                    ${banking.micr_code ? `<tr><td><strong>MICR Code:</strong></td><td class="font-monospace">${banking.micr_code}</td></tr>` : ''}
+                    ${banking.upi_id ? `<tr><td><strong>UPI ID:</strong></td><td>${banking.upi_id}</td></tr>` : ''}
+                </table>
+            </div>
+        </div>
+        
+        <div class="row mt-3">
+            <div class="col-12">
+                <h6 class="text-info">Submission Details</h6>
+                <table class="table table-sm">
+                    <tr><td><strong>Submitted:</strong></td><td>${formatDateTime(banking.created_at || banking.submitted_at)}</td></tr>
+                    <tr><td><strong>Status:</strong></td><td>
+                        ${banking.is_verified 
+                            ? '<span class="badge bg-success">Verified</span>'
+                            : banking.is_rejected 
+                            ? '<span class="badge bg-danger">Rejected</span>'
+                            : '<span class="badge bg-warning">Pending</span>'
+                        }
+                    </td></tr>
+                    ${banking.verified_by ? `<tr><td><strong>Verified By:</strong></td><td>${banking.verified_by}</td></tr>` : ''}
+                    ${banking.verified_at ? `<tr><td><strong>Verified At:</strong></td><td>${formatDateTime(banking.verified_at)}</td></tr>` : ''}
+                    ${banking.rejection_reason ? `<tr><td><strong>Rejection Reason:</strong></td><td class="text-danger">${banking.rejection_reason}</td></tr>` : ''}
+                </table>
+            </div>
+        </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('bankingDetailsModal'));
+    modal.show();
+}
+
+async function quickApprove(bankingId) {
+    if (!confirm('Are you sure you want to approve these banking details?')) {
+        return;
+    }
+    
+    await approveBankingDetailsById(bankingId);
+}
+
+async function approveBankingDetails() {
+    if (!currentBankingId) return;
+    await approveBankingDetailsById(currentBankingId);
+}
+
+async function approveBankingDetailsById(bankingId) {
+    try {
+        const token = localStorage.getItem('authToken');
+        const response = await fetch(`/api/admin/banking/${bankingId}/approve`, {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            alert('Banking details approved successfully!');
+            bootstrap.Modal.getInstance(document.getElementById('bankingDetailsModal'))?.hide();
+            loadBankingData(); // Refresh the list
+        } else {
+            alert('Failed to approve banking details: ' + (data.error?.message || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error('Error approving banking details:', error);
+        alert('Error approving banking details');
+    }
+}
+
+function rejectBankingDetails() {
+    const rejectionModal = new bootstrap.Modal(document.getElementById('rejectionModal'));
+    rejectionModal.show();
+}
+
+async function confirmRejection() {
+    const reason = document.getElementById('rejectionReason').value;
+    const customReason = document.getElementById('customReason').value;
+    const comments = document.getElementById('rejectionComments').value;
+    
+    if (!reason) {
+        alert('Please select a reason for rejection');
+        return;
+    }
+    
+    if (reason === 'Other' && !customReason.trim()) {
+        alert('Please specify the custom reason');
+        return;
+    }
+    
+    const finalReason = reason === 'Other' ? customReason : reason;
+    
+    try {
+        const token = localStorage.getItem('authToken');
+        const response = await fetch(`/api/admin/banking/${currentBankingId}/reject`, {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                reason: finalReason,
+                comments: comments
+            })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            alert('Banking details rejected successfully!');
+            
+            // Hide both modals
+            bootstrap.Modal.getInstance(document.getElementById('rejectionModal')).hide();
+            bootstrap.Modal.getInstance(document.getElementById('bankingDetailsModal'))?.hide();
+            
+            // Clear form
+            document.getElementById('rejectionReason').value = '';
+            document.getElementById('customReason').value = '';
+            document.getElementById('rejectionComments').value = '';
+            
+            loadBankingData(); // Refresh the list
+        } else {
+            alert('Failed to reject banking details: ' + (data.error?.message || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error('Error rejecting banking details:', error);
+        alert('Error rejecting banking details');
+    }
+}
+
+function displayError(message) {
+    document.getElementById('bankingDetailsContainer').innerHTML = 
+        `<div class="text-center text-danger py-3">${message}</div>`;
+}
+
+function formatDate(dateString) {
+    return new Date(dateString).toLocaleDateString();
+}
+
+function formatDateTime(dateString) {
+    return new Date(dateString).toLocaleString();
+}
+</script>
+{% endblock %}

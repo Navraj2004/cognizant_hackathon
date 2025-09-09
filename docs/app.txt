@@ -1,0 +1,1158 @@
+BMSIT Teacher Salary Banking System - Comprehensive System Design
+1. Executive Summary
+Project Overview
+Develop a secure web-based banking account management system for BMSIT college teachers to streamline salary disbursement and ensure timely payments. The system will securely store teacher banking details using AES-256 encryption, manage salary processing workflows, and provide comprehensive audit trails.
+Core Objectives
+
+Implement military-grade encryption for all sensitive banking data
+Create intuitive interfaces for teachers and administrators
+Automate salary disbursement tracking and notifications
+Ensure 100% compliance with Indian banking regulations (NEFT/RTGS/IMPS)
+Achieve zero data breach vulnerability
+
+2. Problem Analysis
+Current Pain Points
+
+Manual salary processing causing delays
+Insecure storage of banking details
+Lack of transparency in payment status
+No centralized system for account updates
+Missing audit trails for financial transactions
+
+Success Metrics
+
+100% on-time salary disbursement
+Zero plain-text storage of banking information
+Sub-500ms response time for all operations
+Complete audit trail for every transaction
+Support for 500+ teacher accounts
+
+3. Detailed System Architecture
+┌──────────────────────────────────────────────────────────────┐
+│                     BMSIT Banking System                      │
+├────────────────────────────────────────────────────────────────┤
+│                                                                │
+│  ┌──────────────┐        ┌──────────────┐                   │
+│  │Teacher Portal│        │ Admin Portal │                    │
+│  │(HTML/CSS/JS) │        │(HTML/CSS/JS) │                    │
+│  └──────┬───────┘        └──────┬───────┘                   │
+│         │                        │                            │
+│         └────────┬───────────────┘                           │
+│                  ▼                                            │
+│         ┌─────────────────┐                                  │
+│         │   Flask API     │                                  │
+│         │   (REST/JSON)   │                                  │
+│         └────────┬────────┘                                  │
+│                  │                                            │
+│      ┌───────────┼───────────┐                              │
+│      ▼           ▼           ▼                               │
+│ ┌─────────┐ ┌─────────┐ ┌──────────┐                       │
+│ │Auth     │ │Banking  │ │Salary    │                       │
+│ │Module   │ │Module   │ │Processing│                       │
+│ └─────────┘ └─────────┘ └──────────┘                       │
+│                  │                                            │
+│         ┌────────▼────────┐                                 │
+│         │ Encryption Layer│                                  │
+│         │  (AES-256-CBC)  │                                  │
+│         └────────┬────────┘                                 │
+│                  │                                            │
+│         ┌────────▼────────┐                                 │
+│         │   SQLite3 DB    │                                  │
+│         └─────────────────┘                                 │
+└──────────────────────────────────────────────────────────────┘
+4. Database Schema Design
+sql-- Teachers table (Core entity)
+CREATE TABLE teachers (
+    teacher_id TEXT PRIMARY KEY,  -- Format: BMSIT_YYYY_XXXX
+    employee_code TEXT UNIQUE NOT NULL,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    phone_encrypted BLOB NOT NULL,  -- Encrypted
+    department TEXT NOT NULL,
+    designation TEXT NOT NULL,
+    date_of_joining DATE NOT NULL,
+    pan_encrypted BLOB NOT NULL,  -- Encrypted PAN
+    aadhaar_encrypted BLOB NOT NULL,  -- Encrypted Aadhaar
+    password_hash TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    encryption_key_hash TEXT NOT NULL,
+    is_active BOOLEAN DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Banking details table (Highly sensitive - fully encrypted)
+CREATE TABLE banking_details (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    teacher_id TEXT NOT NULL,
+    bank_name_encrypted BLOB NOT NULL,
+    branch_encrypted BLOB NOT NULL,
+    account_number_encrypted BLOB NOT NULL,
+    ifsc_code_encrypted BLOB NOT NULL,
+    account_type_encrypted BLOB NOT NULL,  -- Savings/Current
+    account_holder_name_encrypted BLOB NOT NULL,
+    micr_code_encrypted BLOB,
+    upi_id_encrypted BLOB,
+    iv TEXT NOT NULL,  -- Initialization vector for this record
+    is_primary BOOLEAN DEFAULT 1,
+    is_verified BOOLEAN DEFAULT 0,
+    verified_by TEXT,
+    verified_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (teacher_id) REFERENCES teachers(teacher_id)
+);
+
+-- Salary structure table
+CREATE TABLE salary_structure (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    teacher_id TEXT NOT NULL,
+    basic_salary DECIMAL(10,2) NOT NULL,
+    hra DECIMAL(10,2) DEFAULT 0,
+    da DECIMAL(10,2) DEFAULT 0,
+    ta DECIMAL(10,2) DEFAULT 0,
+    special_allowance DECIMAL(10,2) DEFAULT 0,
+    pf_contribution DECIMAL(10,2) DEFAULT 0,
+    professional_tax DECIMAL(10,2) DEFAULT 0,
+    tds DECIMAL(10,2) DEFAULT 0,
+    net_salary DECIMAL(10,2) NOT NULL,
+    effective_from DATE NOT NULL,
+    effective_to DATE,
+    created_by TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (teacher_id) REFERENCES teachers(teacher_id)
+);
+
+-- Salary transactions table
+CREATE TABLE salary_transactions (
+    transaction_id TEXT PRIMARY KEY,  -- Format: TXN_YYYYMM_XXXX
+    teacher_id TEXT NOT NULL,
+    salary_month INTEGER NOT NULL,
+    salary_year INTEGER NOT NULL,
+    gross_amount DECIMAL(10,2) NOT NULL,
+    net_amount DECIMAL(10,2) NOT NULL,
+    payment_date DATE,
+    payment_mode TEXT NOT NULL,  -- NEFT/RTGS/IMPS
+    transaction_ref_encrypted BLOB,  -- Bank transaction reference
+    payment_status TEXT NOT NULL,  -- PENDING/PROCESSING/SUCCESS/FAILED
+    initiated_by TEXT NOT NULL,
+    approved_by TEXT,
+    remarks TEXT,
+    retry_count INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    processed_at TIMESTAMP,
+    FOREIGN KEY (teacher_id) REFERENCES teachers(teacher_id)
+);
+
+-- Audit logs table
+CREATE TABLE audit_logs (
+    log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL,
+    user_type TEXT NOT NULL,  -- TEACHER/ADMIN/SYSTEM
+    action TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT,
+    old_value_encrypted BLOB,
+    new_value_encrypted BLOB,
+    ip_address TEXT,
+    user_agent TEXT,
+    session_id TEXT,
+    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Admin users table
+CREATE TABLE admin_users (
+    admin_id TEXT PRIMARY KEY,
+    username TEXT UNIQUE NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    full_name TEXT NOT NULL,
+    role TEXT NOT NULL,  -- HR_ADMIN/FINANCE_ADMIN/SUPER_ADMIN
+    password_hash TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    permissions TEXT,  -- JSON string of permissions
+    is_active BOOLEAN DEFAULT 1,
+    last_login TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Document uploads table
+CREATE TABLE documents (
+    document_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    teacher_id TEXT NOT NULL,
+    document_type TEXT NOT NULL,  -- PAN_CARD/AADHAAR/BANK_STATEMENT/CANCELLED_CHEQUE
+    file_name_encrypted BLOB NOT NULL,
+    file_path_encrypted BLOB NOT NULL,
+    file_hash TEXT NOT NULL,
+    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    verified_status TEXT DEFAULT 'PENDING',
+    verified_by TEXT,
+    FOREIGN KEY (teacher_id) REFERENCES teachers(teacher_id)
+);
+
+-- Notification queue table
+CREATE TABLE notifications (
+    notification_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    recipient_id TEXT NOT NULL,
+    recipient_type TEXT NOT NULL,  -- TEACHER/ADMIN
+    notification_type TEXT NOT NULL,  -- EMAIL/SMS/IN_APP
+    subject TEXT,
+    message TEXT NOT NULL,
+    status TEXT DEFAULT 'PENDING',  -- PENDING/SENT/FAILED
+    priority INTEGER DEFAULT 5,
+    scheduled_at TIMESTAMP,
+    sent_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create indexes for performance
+CREATE INDEX idx_teacher_email ON teachers(email);
+CREATE INDEX idx_teacher_active ON teachers(is_active);
+CREATE INDEX idx_banking_teacher ON banking_details(teacher_id);
+CREATE INDEX idx_salary_teacher ON salary_transactions(teacher_id);
+CREATE INDEX idx_salary_month_year ON salary_transactions(salary_month, salary_year);
+CREATE INDEX idx_audit_user ON audit_logs(user_id);
+CREATE INDEX idx_audit_timestamp ON audit_logs(timestamp);
+5. Project Structure
+bmsit_banking_system/
+│
+├── app.py                      # Main Flask application entry point
+├── config.py                   # Configuration settings
+├── requirements.txt            # Python dependencies
+├── .env                        # Environment variables (git-ignored)
+├── .gitignore                  # Git ignore file
+├── README.md                   # Project documentation
+│
+├── database/
+│   ├── __init__.py
+│   ├── db_manager.py          # Database connection manager
+│   ├── models.py              # SQLAlchemy models
+│   └── migrations/            # Database migration scripts
+│       └── init_db.sql        # Initial database setup
+│
+├── security/
+│   ├── __init__.py
+│   ├── encryption.py          # AES-256 encryption utilities
+│   ├── authentication.py      # Auth & session management
+│   ├── authorization.py       # Role-based access control
+│   └── validators.py          # Input validation & sanitization
+│
+├── modules/
+│   ├── __init__.py
+│   ├── teachers/
+│   │   ├── __init__.py
+│   │   ├── routes.py          # Teacher API endpoints
+│   │   ├── services.py        # Business logic
+│   │   └── validators.py      # Teacher-specific validations
+│   │
+│   ├── banking/
+│   │   ├── __init__.py
+│   │   ├── routes.py          # Banking API endpoints
+│   │   ├── services.py        # Banking operations
+│   │   └── validators.py      # Banking validations
+│   │
+│   ├── salary/
+│   │   ├── __init__.py
+│   │   ├── routes.py          # Salary processing endpoints
+│   │   ├── services.py        # Salary calculations
+│   │   ├── disbursement.py    # Payment processing
+│   │   └── reports.py         # Salary reports generation
+│   │
+│   └── admin/
+│       ├── __init__.py
+│       ├── routes.py          # Admin API endpoints
+│       ├── services.py        # Admin operations
+│       └── dashboard.py       # Dashboard analytics
+│
+├── utils/
+│   ├── __init__.py
+│   ├── helpers.py             # Utility functions
+│   ├── constants.py           # System constants
+│   ├── decorators.py          # Custom decorators
+│   ├── audit_logger.py        # Audit trail logging
+│   └── notifications.py       # Email/SMS notifications
+│
+├── static/
+│   ├── css/
+│   │   ├── main.css          # Main stylesheet
+│   │   ├── dashboard.css      # Dashboard styles
+│   │   └── forms.css          # Form styles
+│   │
+│   ├── js/
+│   │   ├── main.js           # Main JavaScript
+│   │   ├── validation.js      # Client-side validation
+│   │   ├── api.js            # API communication
+│   │   ├── encryption.js      # Client-side encryption
+│   │   └── dashboard.js       # Dashboard functionality
+│   │
+│   └── images/
+│       └── logo.png           # BMSIT logo
+│
+├── templates/
+│   ├── base.html              # Base template
+│   ├── index.html             # Landing page
+│   │
+│   ├── auth/
+│   │   ├── login.html         # Login page
+│   │   ├── register.html      # Registration
+│   │   └── forgot_password.html
+│   │
+│   ├── teacher/
+│   │   ├── dashboard.html     # Teacher dashboard
+│   │   ├── profile.html       # Profile management
+│   │   ├── banking.html       # Banking details
+│   │   ├── salary.html        # Salary slips
+│   │   └── documents.html     # Document uploads
+│   │
+│   └── admin/
+│       ├── dashboard.html     # Admin dashboard
+│       ├── teachers.html      # Teacher management
+│       ├── salary_process.html # Salary processing
+│       ├── reports.html       # Reports generation
+│       └── audit_logs.html    # Audit trail viewer
+│
+└── tests/
+    ├── __init__.py
+    ├── test_encryption.py      # Encryption tests
+    ├── test_banking.py         # Banking module tests
+    ├── test_salary.py          # Salary processing tests
+    └── test_security.py        # Security tests
+6. Core Implementation Details
+6.1 Security Implementation (Based on Provided Document)
+python# security/encryption.py
+
+import os
+import base64
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.backends import default_backend
+import hashlib
+import secrets
+
+class BankingEncryption:
+    """
+    AES-256-CBC encryption for banking data
+    Following the symmetric encryption pattern from the document
+    """
+    
+    def __init__(self):
+        self.backend = default_backend()
+        
+    def generate_master_key(self, password: str, salt: bytes) -> bytes:
+        """Generate a 256-bit key using PBKDF2"""
+        kdf = PBKDF2(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=salt,
+            iterations=100000,
+            backend=self.backend
+        )
+        return kdf.derive(password.encode())
+    
+    def generate_salt(self) -> bytes:
+        """Generate a random 32-byte salt"""
+        return secrets.token_bytes(32)
+    
+    def generate_iv(self) -> bytes:
+        """Generate a random initialization vector"""
+        return secrets.token_bytes(16)
+    
+    def encrypt_banking_data(self, plaintext: str, key: bytes) -> tuple:
+        """
+        Encrypt sensitive banking data
+        Returns: (encrypted_data, iv)
+        """
+        iv = self.generate_iv()
+        cipher = Cipher(
+            algorithms.AES(key),
+            modes.CBC(iv),
+            backend=self.backend
+        )
+        encryptor = cipher.encryptor()
+        
+        # Pad the plaintext to AES block size
+        padded_text = self._pad_data(plaintext.encode())
+        encrypted = encryptor.update(padded_text) + encryptor.finalize()
+        
+        return base64.b64encode(encrypted), base64.b64encode(iv)
+    
+    def decrypt_banking_data(self, encrypted_data: bytes, key: bytes, iv: bytes) -> str:
+        """Decrypt banking data"""
+        cipher = Cipher(
+            algorithms.AES(key),
+            modes.CBC(base64.b64decode(iv)),
+            backend=self.backend
+        )
+        decryptor = cipher.decryptor()
+        
+        decrypted_padded = decryptor.update(base64.b64decode(encrypted_data)) + decryptor.finalize()
+        decrypted = self._unpad_data(decrypted_padded)
+        
+        return decrypted.decode()
+    
+    def _pad_data(self, data: bytes) -> bytes:
+        """PKCS7 padding"""
+        padding_length = 16 - (len(data) % 16)
+        padding = bytes([padding_length] * padding_length)
+        return data + padding
+    
+    def _unpad_data(self, data: bytes) -> bytes:
+        """Remove PKCS7 padding"""
+        padding_length = data[-1]
+        return data[:-padding_length]
+    
+    def hash_password(self, password: str, salt: str) -> str:
+        """Hash password using bcrypt pattern"""
+        import bcrypt
+        return bcrypt.hashpw(password.encode(), salt.encode()).decode()
+    
+    def verify_password(self, password: str, hashed: str) -> bool:
+        """Verify password against hash"""
+        import bcrypt
+        return bcrypt.checkpw(password.encode(), hashed.encode())
+6.2 API Endpoints Specification
+python# API Route Definitions
+
+## Authentication Endpoints
+POST   /api/auth/register           # Teacher registration
+POST   /api/auth/login             # Login (teacher/admin)
+POST   /api/auth/logout            # Logout
+POST   /api/auth/refresh-token     # Refresh JWT token
+POST   /api/auth/forgot-password   # Password reset request
+POST   /api/auth/reset-password    # Password reset confirm
+
+## Teacher Endpoints
+GET    /api/teacher/profile        # Get teacher profile
+PUT    /api/teacher/profile        # Update profile
+POST   /api/teacher/change-password # Change password
+
+## Banking Endpoints (Encrypted)
+GET    /api/banking/details        # Get banking details
+POST   /api/banking/add            # Add banking details
+PUT    /api/banking/update         # Update banking details
+POST   /api/banking/verify         # Verify banking details
+GET    /api/banking/verification-status # Check verification
+
+## Salary Endpoints
+GET    /api/salary/current         # Current salary structure
+GET    /api/salary/history         # Salary history
+GET    /api/salary/slip/{month}/{year} # Get salary slip
+GET    /api/salary/transactions    # Transaction history
+POST   /api/salary/download-slip   # Download PDF slip
+
+## Document Management
+POST   /api/documents/upload       # Upload document
+GET    /api/documents/list         # List documents
+GET    /api/documents/download/{id} # Download document
+DELETE /api/documents/delete/{id}  # Delete document
+
+## Admin Endpoints
+GET    /api/admin/dashboard        # Dashboard statistics
+GET    /api/admin/teachers         # List all teachers
+GET    /api/admin/teacher/{id}     # Get teacher details
+PUT    /api/admin/teacher/{id}     # Update teacher
+DELETE /api/admin/teacher/{id}     # Deactivate teacher
+
+POST   /api/admin/salary/initiate  # Initiate salary process
+POST   /api/admin/salary/approve   # Approve salary batch
+GET    /api/admin/salary/pending   # Pending approvals
+POST   /api/admin/salary/disburse  # Process disbursement
+
+GET    /api/admin/reports/salary   # Salary reports
+GET    /api/admin/reports/tax      # Tax reports
+GET    /api/admin/audit-logs       # Audit trail
+
+## Notification Endpoints
+GET    /api/notifications          # Get notifications
+PUT    /api/notifications/{id}/read # Mark as read
+POST   /api/notifications/send     # Send notification
+6.3 Validation Rules for Indian Banking
+python# utils/validators.py
+
+import re
+
+class BankingValidator:
+    """Validation rules for Indian banking system"""
+    
+    @staticmethod
+    def validate_account_number(account_number: str) -> bool:
+        """Indian bank account: 9-18 digits"""
+        pattern = r'^[0-9]{9,18}$'
+        return bool(re.match(pattern, account_number))
+    
+    @staticmethod
+    def validate_ifsc_code(ifsc: str) -> bool:
+        """IFSC format: XXXX0XXXXXX (4 alpha + 0 + 6 alphanumeric)"""
+        pattern = r'^[A-Z]{4}0[A-Z0-9]{6}$'
+        return bool(re.match(pattern, ifsc.upper()))
+    
+    @staticmethod
+    def validate_pan(pan: str) -> bool:
+        """PAN format: XXXXX0000X"""
+        pattern = r'^[A-Z]{5}[0-9]{4}[A-Z]{1}$'
+        return bool(re.match(pattern, pan.upper()))
+    
+    @staticmethod
+    def validate_aadhaar(aadhaar: str) -> bool:
+        """Aadhaar: 12 digits"""
+        pattern = r'^[0-9]{12}$'
+        return bool(re.match(pattern, aadhaar))
+    
+    @staticmethod
+    def validate_upi_id(upi: str) -> bool:
+        """UPI ID format: username@bankname"""
+        pattern = r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$'
+        return bool(re.match(pattern, upi))
+    
+    @staticmethod
+    def validate_phone(phone: str) -> bool:
+        """Indian mobile: +91 followed by 10 digits"""
+        pattern = r'^(\+91)?[6-9][0-9]{9}$'
+        return bool(re.match(pattern, phone))
+6.4 Session Management
+python# security/authentication.py
+
+from flask import session
+import jwt
+from datetime import datetime, timedelta
+import secrets
+
+class SessionManager:
+    """Secure session management for banking system"""
+    
+    def __init__(self, secret_key):
+        self.secret_key = secret_key
+        
+    def create_session(self, user_id, user_type, encryption_key):
+        """Create encrypted session"""
+        session_data = {
+            'user_id': user_id,
+            'user_type': user_type,
+            'encryption_key': encryption_key,  # Store temporarily in session
+            'csrf_token': secrets.token_urlsafe(32),
+            'created_at': datetime.utcnow().isoformat(),
+            'expires_at': (datetime.utcnow() + timedelta(hours=2)).isoformat()
+        }
+        
+        # Generate JWT token
+        token = jwt.encode(
+            session_data,
+            self.secret_key,
+            algorithm='HS256'
+        )
+        
+        return token
+    
+    def validate_session(self, token):
+        """Validate and decrypt session"""
+        try:
+            payload = jwt.decode(token, self.secret_key, algorithms=['HS256'])
+            
+            # Check expiration
+            if datetime.fromisoformat(payload['expires_at']) < datetime.utcnow():
+                return None
+                
+            return payload
+        except jwt.InvalidTokenError:
+            return None
+6.5 Audit Logging
+python# utils/audit_logger.py
+
+from datetime import datetime
+import json
+
+class AuditLogger:
+    """Comprehensive audit logging for banking operations"""
+    
+    def __init__(self, db):
+        self.db = db
+        
+    def log_action(self, user_id, user_type, action, entity_type, 
+                   entity_id=None, old_value=None, new_value=None,
+                   ip_address=None, user_agent=None, session_id=None):
+        """Log all critical actions"""
+        
+        # Encrypt sensitive values
+        if old_value:
+            old_value = self._encrypt_sensitive_data(old_value)
+        if new_value:
+            new_value = self._encrypt_sensitive_data(new_value)
+        
+        log_entry = {
+            'user_id': user_id,
+            'user_type': user_type,
+            'action': action,
+            'entity_type': entity_type,
+            'entity_id': entity_id,
+            'old_value_encrypted': old_value,
+            'new_value_encrypted': new_value,
+            'ip_address': ip_address,
+            'user_agent': user_agent,
+            'session_id': session_id,
+            'timestamp': datetime.utcnow()
+        }
+        
+        # Insert into audit_logs table
+        self.db.execute("""
+            INSERT INTO audit_logs 
+            (user_id, user_type, action, entity_type, entity_id, 
+             old_value_encrypted, new_value_encrypted, ip_address, 
+             user_agent, session_id, timestamp)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, tuple(log_entry.values()))
+        
+    def _encrypt_sensitive_data(self, data):
+        """Encrypt sensitive audit data"""
+        # Implementation using the BankingEncryption class
+        pass
+7. Security Features Implementation
+7.1 Multi-Layer Security Architecture
+python# config.py - Security Configuration
+
+SECURITY_CONFIG = {
+    # Encryption settings
+    'ENCRYPTION_ALGORITHM': 'AES-256-CBC',
+    'KEY_LENGTH': 256,
+    'SALT_LENGTH': 32,
+    'IV_LENGTH': 16,
+    'PBKDF2_ITERATIONS': 100000,
+    
+    # Session settings
+    'SESSION_TIMEOUT': 1800,  # 30 minutes
+    'MAX_LOGIN_ATTEMPTS': 5,
+    'ACCOUNT_LOCKOUT_DURATION': 1800,  # 30 minutes
+    
+    # Password policy
+    'MIN_PASSWORD_LENGTH': 12,
+    'REQUIRE_UPPERCASE': True,
+    'REQUIRE_LOWERCASE': True,
+    'REQUIRE_NUMBERS': True,
+    'REQUIRE_SPECIAL_CHARS': True,
+    'PASSWORD_HISTORY': 5,
+    
+    # CSRF protection
+    'CSRF_ENABLED': True,
+    'CSRF_TIME_LIMIT': 300,  # 5 minutes
+    
+    # Rate limiting
+    'RATE_LIMIT_ENABLED': True,
+    'REQUESTS_PER_MINUTE': 60,
+    'REQUESTS_PER_HOUR': 500,
+}
+7.2 Input Sanitization
+python# security/validators.py
+
+import bleach
+import re
+
+class InputSanitizer:
+    """Sanitize all user inputs to prevent XSS and SQL injection"""
+    
+    @staticmethod
+    def sanitize_text(text):
+        """Remove potentially harmful characters"""
+        # Remove HTML tags
+        cleaned = bleach.clean(text, tags=[], strip=True)
+        # Remove SQL injection patterns
+        cleaned = re.sub(r'[;\'\"\\]', '', cleaned)
+        return cleaned.strip()
+    
+    @staticmethod
+    def sanitize_sql_input(value):
+        """Prepare for parameterized queries"""
+        if isinstance(value, str):
+            return value.replace("'", "''")
+        return value
+    
+    @staticmethod
+    def validate_file_upload(file):
+        """Validate uploaded documents"""
+        ALLOWED_EXTENSIONS = {'.pdf', '.jpg', '.jpeg', '.png'}
+        MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
+        
+        # Check file extension
+        if not any(file.filename.endswith(ext) for ext in ALLOWED_EXTENSIONS):
+            return False, "Invalid file type"
+        
+        # Check file size
+        file.seek(0, 2)
+        file_size = file.tell()
+        file.seek(0)
+        
+        if file_size > MAX_FILE_SIZE:
+            return False, "File too large"
+        
+        return True, "Valid"
+8. Critical Workflows
+8.1 Teacher Registration Flow
+1. Teacher accesses registration page
+2. Fills form with:
+   - Personal details (Name, Email, Phone)
+   - Employee code
+   - Department/Designation
+   - PAN and Aadhaar numbers
+3. System validates all inputs
+4. Generate unique teacher_id (BMSIT_YYYY_XXXX)
+5. Generate individual encryption key for teacher
+6. Hash password with bcrypt
+7. Encrypt sensitive data (Phone, PAN, Aadhaar)
+8. Store in database
+9. Send verification email
+10. Create audit log entry
+8.2 Banking Details Addition Flow
+1. Teacher logs in (retrieve encryption key)
+2. Navigate to Banking Details
+3. Enter bank information:
+   - Bank name and branch
+   - Account number
+   - IFSC code
+   - Account type
+4. Upload cancelled cheque/bank statement
+5. System validates:
+   - Account number format
+   - IFSC code validity
+   - Document authenticity
+6. Encrypt all banking data with teacher's key
+7. Store encrypted data with unique IV
+8. Mark for admin verification
+9. Send notification to admin
+10. Log the action in audit trail
+8.3 Salary Processing Flow
+1. HR Admin initiates monthly salary process
+2. System calculates for each teacher:
+   - Basic salary
+   - Allowances (HRA, DA, TA)
+   - Deductions (PF, Tax)
+   - Net salary
+3. Generate salary batch for approval
+4. Finance Admin reviews and approves
+5. System prepares disbursement file:
+   - Decrypt banking details
+   - Generate NEFT/RTGS instructions
+   - Re-encrypt transaction references
+6. Process payments through banking API
+7. Update transaction status
+8. Generate salary slips
+9. Send notifications to teachers
+10. Create complete audit trail
+9. API Implementation Examples
+9.1 Banking Details Endpoint
+python# modules/banking/routes.py
+
+from flask import Blueprint, request, jsonify
+from security.encryption import BankingEncryption
+from utils.validators import BankingValidator
+from utils.audit_logger import AuditLogger
+
+banking_bp = Blueprint('banking', __name__)
+encryption = BankingEncryption()
+validator = BankingValidator()
+audit = AuditLogger()
+
+@banking_bp.route('/api/banking/add', methods=['POST'])
+@require_auth
+def add_banking_details():
+    """Add encrypted banking details"""
+    try:
+        # Get user's encryption key from session
+        user_key = session.get('encryption_key')
+        teacher_id = session.get('user_id')
+        
+        # Validate inputs
+        data = request.json
+        
+        if not validator.validate_account_number(data['account_number']):
+            return jsonify({'error': 'Invalid account number'}), 400
+        
+        if not validator.validate_ifsc_code(data['ifsc_code']):
+            return jsonify({'error': 'Invalid IFSC code'}), 400
+        
+        # Encrypt sensitive fields
+        encrypted_fields = {}
+        iv = None
+        
+        for field in ['bank_name', 'branch', 'account_number', 
+                     'ifsc_code', 'account_type', 'account_holder_name']:
+            encrypted, iv = encryption.encrypt_banking_data(
+                data[field], 
+                user_key
+            )
+            encrypted_fields[f'{field}_encrypted'] = encrypted
+        
+        # Store in database
+        db.execute("""
+            INSERT INTO banking_details 
+            (teacher_id, bank_name_encrypted, branch_encrypted, 
+             account_number_encrypted, ifsc_code_encrypted, 
+             account_type_encrypted, account_holder_name_encrypted, iv)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (teacher_id, *encrypted_fields.values(), iv))
+        
+        # Audit log
+        audit.log_action(
+            user_id=teacher_id,
+            user_type='TEACHER',
+            action='ADD_BANKING_DETAILS',
+            entity_type='BANKING',
+            new_value={'status': 'Banking details added'},
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+        
+        return jsonify({'message': 'Banking details added successfully'}), 201
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+9.2 Salary Processing Service
+python# modules/salary/services.py
+
+class SalaryProcessingService:
+    """Service for salary calculations and processing"""
+    
+    def calculate_monthly_salary(self, teacher_id, month, year):
+        """Calculate salary for a teacher"""
+        
+        # Get salary structure
+        structure = db.query("""
+            SELECT * FROM salary_structure 
+            WHERE teacher_id = ? 
+            AND effective_from <= ? 
+            AND (effective_to IS NULL OR effective_to >= ?)
+            ORDER BY effective_from DESC 
+            LIMIT 1
+        """, (teacher_id, f'{year}-{month:02d}-01', f'{year}-{month:02d}-01'))
+        
+        if not structure:
+            raise ValueError("No salary structure found")
+        
+        # Calculate components
+        gross_salary = (
+            structure['basic_salary'] +
+            structure['hra'] +
+            structure['da'] +
+            structure['ta'] +
+            structure['special_allowance']
+        )
+        
+        total_deductions = (
+            structure['pf_contribution'] +
+            structure['professional_tax'] +
+            structure['tds']
+        )
+        
+        net_salary = gross_salary - total_deductions
+        
+        return {
+            'teacher_id': teacher_id,
+            'month': month,
+            'year': year,
+            'gross_salary': gross_salary,
+            'deductions': total_deductions,
+            'net_salary': net_salary,
+            'breakdown': {
+                'basic': structure['basic_salary'],
+                'hra': structure['hra'],
+                'da': structure['da'],
+                'ta': structure['ta'],
+                'special_allowance': structure['special_allowance'],
+                'pf': structure['pf_contribution'],
+                'tax': structure['professional_tax'],
+                'tds': structure['tds']
+            }
+        }
+10. Frontend Implementation Guidelines
+10.1 Main JavaScript Structure
+javascript// static/js/main.js
+
+const BMSITBankingApp = {
+    // API endpoints
+    API_BASE: '/api',
+    
+    // Initialization
+    init() {
+        this.setupCSRFToken();
+        this.initializeEventListeners();
+        this.checkSession();
+    },
+    
+    // CSRF Token Setup
+    setupCSRFToken() {
+        const token = document.querySelector('meta[name="csrf-token"]').content;
+        this.csrfToken = token;
+        
+        // Add to all AJAX requests
+        fetch.defaults = {
+            headers: {
+                'X-CSRF-Token': token,
+                'Content-Type': 'application/json'
+            }
+        };
+    },
+    
+    // API Communication
+    async apiRequest(endpoint, method = 'GET', data = null) {
+        const options = {
+            method,
+            headers: {
+                'X-CSRF-Token': this.csrfToken,
+                'Content-Type': 'application/json'
+            }
+        };
+        
+        if (data) {
+            options.body = JSON.stringify(data);
+        }
+        
+        try {
+            const response = await fetch(`${this.API_BASE}${endpoint}`, options);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            return await response.json();
+        } catch (error) {
+            console.error('API Error:', error);
+            this.showNotification('error', 'An error occurred. Please try again.');
+            throw error;
+        }
+    },
+    
+    // Session Management
+    checkSession() {
+        const token = localStorage.getItem('auth_token');
+        if (!token) {
+            window.location.href = '/login';
+            return;
+        }
+        
+        // Verify token validity
+        this.apiRequest('/auth/verify-token', 'POST', { token })
+            .catch(() => {
+                localStorage.removeItem('auth_token');
+                window.location.href = '/login';
+            });
+    }
+};
+10.2 Client-Side Validation
+javascript// static/js/validation.js
+
+const Validators = {
+    // Banking validations
+    validateAccountNumber(accountNumber) {
+        const pattern = /^[0-9]{9,18}$/;
+        return pattern.test(accountNumber);
+    },
+    
+    validateIFSC(ifsc) {
+        const pattern = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+        return pattern.test(ifsc.toUpperCase());
+    },
+    
+    validatePAN(pan) {
+        const pattern = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+        return pattern.test(pan.toUpperCase());
+    },
+    
+    validateAadhaar(aadhaar) {
+        const pattern = /^[0-9]{12}$/;
+        return pattern.test(aadhaar);
+    },
+    
+    // Form validation
+    validateBankingForm() {
+        const form = document.getElementById('banking-form');
+        const errors = [];
+        
+        // Account number
+        const accountNumber = form.account_number.value;
+        if (!this.validateAccountNumber(accountNumber)) {
+            errors.push('Invalid account number format');
+        }
+        
+        // IFSC
+        const ifsc = form.ifsc_code.value;
+        if (!this.validateIFSC(ifsc)) {
+            errors.push('Invalid IFSC code format');
+        }
+        
+        return errors;
+    }
+};
+11. Configuration Files
+11.1 Requirements.txt
+txtFlask==2.3.3
+Flask-SQLAlchemy==3.0.5
+Flask-CORS==4.0.0
+Flask-JWT-Extended==4.5.2
+cryptography==41.0.4
+bcrypt==4.0.1
+python-dotenv==1.0.0
+bleach==6.0.0
+PyJWT==2.8.0
+email-validator==2.0.0
+python-dateutil==2.8.2
+11.2 Environment Configuration
+python# config.py
+
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class Config:
+    # Flask
+    SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-secret-key-change-in-production'
+    
+    # Database
+    DATABASE_PATH = os.environ.get('DATABASE_PATH') or 'bmsit_banking.db'
+    SQLALCHEMY_DATABASE_URI = f'sqlite:///{DATABASE_PATH}'
+    
+    # Security
+    ENCRYPTION_KEY = os.environ.get('ENCRYPTION_KEY')
+    JWT_SECRET_KEY = os.environ.get('JWT_SECRET_KEY')
+    JWT_ACCESS_TOKEN_EXPIRES = 3600  # 1 hour
+    
+    # Session
+    SESSION_TYPE = 'filesystem'
+    SESSION_PERMANENT = False
+    PERMANENT_SESSION_LIFETIME = 1800  # 30 minutes
+    
+    # File uploads
+    UPLOAD_FOLDER = 'uploads/'
+    MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5MB
+    
+    # Email settings (for notifications)
+    MAIL_SERVER = os.environ.get('MAIL_SERVER')
+    MAIL_PORT = 587
+    MAIL_USE_TLS = True
+    MAIL_USERNAME = os.environ.get('MAIL_USERNAME')
+    MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
+    
+    # Banking API (if integrating with actual banks)
+    BANKING_API_KEY = os.environ.get('BANKING_API_KEY')
+    BANKING_API_URL = os.environ.get('BANKING_API_URL')
+12. Deployment Instructions
+12.1 Initial Setup Commands
+bash# Create virtual environment
+python -m venv venv
+
+# Activate virtual environment
+# Windows:
+venv\Scripts\activate
+# Linux/Mac:
+source venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Initialize database
+python database/migrations/init_db.py
+
+# Create admin user
+python create_admin.py
+
+# Run application
+python app.py
+12.2 Main Application File
+python# app.py
+
+from flask import Flask, render_template
+from flask_cors import CORS
+import os
+
+# Import modules
+from modules.teachers.routes import teacher_bp
+from modules.banking.routes import banking_bp
+from modules.salary.routes import salary_bp
+from modules.admin.routes import admin_bp
+from security.authentication import auth_bp
+
+# Initialize Flask app
+app = Flask(__name__)
+app.config.from_object('config.Config')
+
+# Enable CORS for API endpoints
+CORS(app, resources={r"/api/*": {"origins": "*"}})
+
+# Register blueprints
+app.register_blueprint(auth_bp)
+app.register_blueprint(teacher_bp)
+app.register_blueprint(banking_bp)
+app.register_blueprint(salary_bp)
+app.register_blueprint(admin_bp)
+
+# Main routes
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/login')
+def login():
+    return render_template('auth/login.html')
+
+@app.route('/dashboard')
+def dashboard():
+    return render_template('teacher/dashboard.html')
+
+@app.route('/admin')
+def admin_dashboard():
+    return render_template('admin/dashboard.html')
+
+# Error handlers
+@app.errorhandler(404)
+def not_found(error):
+    return {'error': 'Resource not found'}, 404
+
+@app.errorhandler(500)
+def internal_error(error):
+    return {'error': 'Internal server error'}, 500
+
+if __name__ == '__main__':
+    # Create necessary directories
+    os.makedirs('uploads', exist_ok=True)
+    os.makedirs('database', exist_ok=True)
+    
+    # Run the application
+    app.run(debug=True, port=5000)
+13. Testing Checklist
+Security Testing
+
+ SQL injection prevention
+ XSS protection
+ CSRF token validation
+ Encryption/decryption verification
+ Session timeout testing
+ Password strength validation
+ File upload security
+
+Functional Testing
+
+ Teacher registration flow
+ Banking details addition
+ Salary calculation accuracy
+ Payment processing simulation
+ Report generation
+ Audit trail completeness
+
+Performance Testing
+
+ Encryption/decryption speed
+ Database query optimization
+ Concurrent user handling
+ Large dataset processing
+
+14. Critical Security Notes
+
+Never store encryption keys in plain text
+Always use parameterized queries for database operations
+Implement rate limiting on all API endpoints
+Validate and sanitize ALL user inputs
+Use HTTPS in production (mandatory for banking)
+Implement comprehensive audit logging
+Regular security audits and penetration testing
+Backup encryption keys securely
+Implement key rotation mechanism
+Follow RBI guidelines for financial data handling
+
+This comprehensive system design provides everything needed to build a secure, scalable banking account management system for BMSIT teachers with military-grade encryption and complete audit trails. The implementation follows best practices for financial systems and Indian banking regulations.
